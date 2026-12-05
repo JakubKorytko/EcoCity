@@ -43,8 +43,9 @@
     border-radius: 8px;
     background: #fffdf8;
     border: 1px solid #e4dfd0;
-    max-width: 450px;
-    flex: 1 1 auto;
+    max-width: none;
+    flex: 1 1 0;
+    min-width: 0;
     overflow: hidden;
 
     > section:first-of-type {
@@ -108,6 +109,12 @@
           height: 32px;
         }
       }
+    }
+  }
+
+  @media (max-width: 800px) {
+    :host {
+      flex: none;
     }
   }
 </style>

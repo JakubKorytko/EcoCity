@@ -44,6 +44,24 @@
     </section>
     <section>
       <div>
+        <span id="stat-total">0</span>
+        <span>Reports filed</span>
+      </div>
+      <div>
+        <span id="stat-resolved">0</span>
+        <span>Resolved</span>
+      </div>
+      <div>
+        <span id="stat-open">0</span>
+        <span>Still open</span>
+      </div>
+      <div>
+        <span id="stat-comments">0</span>
+        <span>Comments</span>
+      </div>
+    </section>
+    <section>
+      <div>
         <h2>Recent reports</h2>
         <NavLink to="/reports">All reports</NavLink>
       </div>
@@ -69,3 +87,17 @@
   </main>
   <PageFooter />
 </content>
+
+<script>
+  $H.observe("reports");
+  $H.observe("comments");
+
+  if (!$H.reports || !$H.comments) throw out;
+
+  const done = $H.reports.filter((report) => report.status === "Resolved");
+
+  $element("#stat-total").textContent = $H.reports.length;
+  $element("#stat-resolved").textContent = done.length;
+  $element("#stat-open").textContent = $H.reports.length - done.length;
+  $element("#stat-comments").textContent = $H.comments.length;
+</script>
