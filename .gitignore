@@ -3,3 +3,4 @@
 !.idea/webResources.xml
 build/
 *.sqlite
+/piglet/

@@ -20,7 +20,10 @@
     "reports"
   ],
   "scripts": {
-    "setup": "node setup.mjs"
+    "setup": "npx --yes pigletjs@0.1.1 --yes --no-scripts",
+    "dev": "node pig.mjs",
+    "start": "node pig.mjs --prod",
+    "build": "node pig.mjs build"
   },
   "web-types": "./web-types.json",
   "type": "module"
