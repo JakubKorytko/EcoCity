@@ -52,6 +52,10 @@
         gap: 40px;
         width: 70%;
 
+        @media (max-width: 800px) {
+          width: 92%;
+        }
+
         > div {
           display: flex;
           flex-direction: row;
@@ -79,6 +83,8 @@
           > div {
             display: flex;
             flex-direction: row;
+            flex-wrap: wrap;
+            gap: 12px;
             justify-content: space-between;
             align-items: center;
 
