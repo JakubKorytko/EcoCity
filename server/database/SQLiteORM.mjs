@@ -1,4 +1,5 @@
 import { spawn } from "child_process";
+import { randomUUID } from "crypto";
 import fs from "fs";
 import path from "path";
 
@@ -10,6 +11,8 @@ class SQLiteORM {
     this.running = false;
     this.queue = [];
     this.buffer = "";
+    // Random per instance so stored text cannot contain the end-of-output marker.
+    this.endMarker = `--END-${randomUUID()}--`;
 
     if (!fs.existsSync(this.dbPath)) {
       fs.closeSync(fs.openSync(this.dbPath, "w"));
@@ -22,9 +25,9 @@ class SQLiteORM {
     this.process.stdout.on("data", (data) => {
       this.buffer += data.toString();
       let endIndex;
-      while ((endIndex = this.buffer.indexOf("--END--")) !== -1) {
+      while ((endIndex = this.buffer.indexOf(this.endMarker)) !== -1) {
         const output = this.buffer.slice(0, endIndex).trim();
-        this.buffer = this.buffer.slice(endIndex + "--END--".length);
+        this.buffer = this.buffer.slice(endIndex + this.endMarker.length);
         if (this.queue.length) {
           const { resolve } = this.queue.shift();
           resolve(output);
@@ -39,15 +42,26 @@ class SQLiteORM {
     this.running = true;
   }
 
-  query(sql) {
+  query(sql, mode = "list") {
     return new Promise((resolve, reject) => {
       if (!this.running) return reject(new Error("Process not running."));
       this.queue.push({ resolve, reject });
-      this.process.stdin.write(".mode list\n");
+      this.process.stdin.write(`.mode ${mode}\n`);
       this.process.stdin.write(".separator |\n");
       this.process.stdin.write(sql.trim() + ";\n");
-      this.process.stdin.write(".print --END--\n");
+      this.process.stdin.write(`.print ${this.endMarker}\n`);
     });
+  }
+
+  // JSON output keeps "|" and newlines inside values from being read as column/row separators.
+  async queryRows(sql) {
+    const raw = await this.query(sql, "json");
+    if (!raw) return [];
+    return JSON.parse(raw).map((row) =>
+      Object.fromEntries(
+        Object.entries(row).map(([k, v]) => [k, v === null ? "" : String(v)]),
+      ),
+    );
   }
 
   async createTable(tableName, columns) {
@@ -74,18 +88,21 @@ class SQLiteORM {
   }
 
   async selectAll(tableName) {
-    const result = await this.query(`SELECT * FROM ${tableName}`);
-    return this.parseResultWithColumns(result, tableName);
+    return this.queryRows(`SELECT * FROM ${tableName}`);
   }
 
   async selectWhere(tableName, conditions) {
     const whereClause = Object.entries(conditions)
       .map(([k, v]) => `${k} = '${String(v).replace(/'/g, "''")}'`)
       .join(" AND ");
-    const result = await this.query(
-      `SELECT * FROM ${tableName} WHERE ${whereClause}`,
-    );
-    return this.parseResultWithColumns(result, tableName);
+    return this.queryRows(`SELECT * FROM ${tableName} WHERE ${whereClause}`);
+  }
+
+  async deleteWhere(tableName, conditions) {
+    const whereClause = Object.entries(conditions)
+      .map(([k, v]) => `${k} = '${String(v).replace(/'/g, "''")}'`)
+      .join(" AND ");
+    await this.query(`DELETE FROM ${tableName} WHERE ${whereClause}`);
   }
 
   async getTableColumns(tableName) {
@@ -94,20 +111,6 @@ class SQLiteORM {
       .split("\n")
       .filter((line) => line.trim())
       .map((line) => line.split("|")[1]); // Extract column names
-  }
-
-  async parseResultWithColumns(raw, tableName) {
-    const columns = await this.getTableColumns(tableName);
-    return raw
-      .split("\n")
-      .filter((line) => line.trim())
-      .map((line) => {
-        const values = line.split("|");
-        return columns.reduce((obj, col, index) => {
-          obj[col] = values[index];
-          return obj;
-        }, {});
-      });
   }
 
   async tableExists(tableName) {
