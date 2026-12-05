@@ -34,6 +34,10 @@ async function createComment(req, res) {
     createdAt: Date.now(),
   });
 
+  if (!Number.isInteger(id)) {
+    return reply(res, 507, { error: "This demo sandbox is full." });
+  }
+
   const [comment] = await req.db.selectWhere("comments", { id });
   reply(res, 201, comment);
 }

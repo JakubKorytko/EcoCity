@@ -42,6 +42,10 @@ async function createReport(req, res) {
     image: "/public/images/reports/placeholder.png",
   });
 
+  if (!Number.isInteger(geoLocationId) || !Number.isInteger(id)) {
+    return reply(res, 507, { error: "This demo sandbox is full." });
+  }
+
   const [report] = await req.db.selectWhere("reports", { id });
   reply(res, 201, report);
 }
