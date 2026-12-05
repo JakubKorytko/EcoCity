@@ -82,9 +82,10 @@ class SQLiteORM {
       })
       .join(", ");
     const columns = keys.join(", ");
-    await this.query(
-      `INSERT INTO ${tableName} (${columns}) VALUES (${values})`,
+    const result = await this.query(
+      `INSERT INTO ${tableName} (${columns}) VALUES (${values}); SELECT last_insert_rowid()`,
     );
+    return parseInt(result, 10);
   }
 
   async selectAll(tableName) {
