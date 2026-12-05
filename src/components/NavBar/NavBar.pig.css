@@ -83,3 +83,35 @@ NavLink.active:not(header *) {
   width: 40px;
   height: 40px;
 }
+@media (max-width: 700px) {
+  :host {
+    height: auto;
+    min-height: 56px;
+    padding: 8px 0;
+  }
+
+  :host nav {
+    width: 94%;
+    gap: 8px;
+  }
+
+  :host nav header > NavLink {
+    font-size: 18px;
+  }
+
+  :host nav main {
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 14px;
+  }
+
+  :host .button {
+    height: 36px;
+    padding: 6px 12px;
+    font-size: 14px;
+  }
+
+  .username {
+    display: none;
+  }
+}
