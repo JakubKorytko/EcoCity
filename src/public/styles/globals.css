@@ -32,6 +32,7 @@
   --ink: #1b2a22;
   --paper: #f4f1e8;
   --line: #ddd7c6;
+  --container: min(100% - 48px, 1280px);
   --font-display:
     "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia,
     serif;
