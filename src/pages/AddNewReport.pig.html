@@ -4,11 +4,6 @@
       <h2>Submit Environmental Report</h2>
       <p>Help keep our city clean by reporting environmental issues</p>
       <div>
-        <div>
-          <SubmitCard type="waste" />
-          <SubmitCard type="air" />
-          <SubmitCard type="water" />
-        </div>
         <form id="form">
           <div>
             <label for="title">Report Title *</label>
@@ -39,9 +34,6 @@
               required
               placeholder="Provide detailed description of the environmental issue"
             ></textarea>
-          </div>
-          <div>
-            <UploadFile />
           </div>
         </form>
         <div>
@@ -82,9 +74,10 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
+        width: min(640px, 92vw);
 
         > p {
-          color: #4b5563;
+          color: #46554c;
           font-size: 16px;
           font-weight: 400;
           line-height: 24px;
@@ -93,15 +86,11 @@
         > div {
           margin-top: 20px;
           padding: 32px;
-          border-radius: 12px;
-          background: #fff;
+          border-radius: 8px;
+          background: #fffdf8;
           display: flex;
           flex-direction: column;
-          box-shadow:
-            0 4px 6px -4px rgba(0, 0, 0, 0.1),
-            0 10px 15px -3px rgba(0, 0, 0, 0.1),
-            0 0 0 0 rgba(0, 0, 0, 0),
-            0 0 0 0 rgba(0, 0, 0, 0);
+          border: 1px solid #e4dfd0;
           gap: 32px;
 
           > div {
@@ -122,7 +111,7 @@
             gap: 16px;
 
             label {
-              color: #374151;
+              color: #46554c;
               font-size: 14px;
               font-weight: 500;
               line-height: 20px;
