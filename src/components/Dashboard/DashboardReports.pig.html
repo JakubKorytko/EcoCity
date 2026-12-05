@@ -11,6 +11,13 @@
     </thead>
     <tbody></tbody>
   </table>
+  <div class="empty" hidden>
+    <h4>No reports yet</h4>
+    <p>Reports you file will show up here, with their status and comments.</p>
+    <NavLink to="/report/add" class="button green-button"
+      >File your first report</NavLink
+    >
+  </div>
 </content>
 
 <script>
@@ -45,6 +52,8 @@
   });
 
   $element("tbody").replaceChildren(...elements);
+  $element("table").hidden = elements.length === 0;
+  $element(".empty").hidden = elements.length > 0;
 </script>
 
 <style>
@@ -82,5 +91,37 @@
 
   button {
     margin-right: 5px;
+  }
+
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 40px 16px;
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    background:
+      url("/public/images/contours-light.svg") center / cover no-repeat,
+      #fbf9f2;
+    text-align: center;
+
+    &[hidden] {
+      display: none;
+    }
+
+    h4,
+    p {
+      margin: 0;
+    }
+
+    p {
+      color: #46554c;
+      max-width: 40ch;
+    }
+
+    NavLink {
+      margin-top: 8px;
+    }
   }
 </style>
