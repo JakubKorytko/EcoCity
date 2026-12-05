@@ -1,4 +1,3 @@
-import db from "@/server/database/db";
 
 export default async function (req, res) {
   if (req.method !== "POST") {
@@ -21,13 +20,13 @@ export default async function (req, res) {
   }
 
   try {
-    const sessions = await db.selectWhere("activeSessions", { token });
+    const sessions = await req.db.selectWhere("activeSessions", { token });
     if (sessions.length === 0) {
       res.statusCode = 404;
       return res.end(JSON.stringify({ error: "Session not found." }));
     }
 
-    await db.deleteWhere("activeSessions", { token });
+    await req.db.deleteWhere("activeSessions", { token });
     res.statusCode = 200;
     return res.end(JSON.stringify({ message: "Logout successful." }));
   } catch (error) {

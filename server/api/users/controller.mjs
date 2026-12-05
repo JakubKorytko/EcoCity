@@ -1,4 +1,3 @@
-import db from "@/server/database/db";
 
 export default async (req, res) => {
   const params = Object.fromEntries(
@@ -10,7 +9,7 @@ export default async (req, res) => {
   try {
     if (id) {
       const userId = parseInt(id);
-      const userDetails = await db.selectWhere("userDetails", { id: userId });
+      const userDetails = await req.db.selectWhere("userDetails", { id: userId });
 
       if (userDetails.length === 0) {
         res.statusCode = 404;
@@ -23,7 +22,7 @@ export default async (req, res) => {
       return;
     }
 
-    const allUserDetails = await db.selectAll("userDetails");
+    const allUserDetails = await req.db.selectAll("userDetails");
     const paginatedUsers = allUserDetails.slice(
       from ? Math.max(parseInt(from), 0) : 0,
       to

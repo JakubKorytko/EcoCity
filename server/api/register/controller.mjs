@@ -1,4 +1,3 @@
-import db from "@/server/database/db";
 import { json } from "@/server/api/helpers";
 import { generateToken } from "@/server/api/auth";
 import { hashPassword } from "@/server/database/password";
@@ -33,12 +32,12 @@ export default async function (req, res) {
   }
 
   try {
-    const existing = await db.selectWhere("users", { email });
+    const existing = await req.db.selectWhere("users", { email });
     if (existing.length > 0) {
       return fail(res, 409, "An account with this email already exists.");
     }
 
-    const id = await db.insertInto("users", {
+    const id = await req.db.insertInto("users", {
       email,
       password: hashPassword(password),
       role: "user",
@@ -46,13 +45,13 @@ export default async function (req, res) {
     if (!Number.isInteger(id)) {
       return fail(res, 409, "An account with this email already exists.");
     }
-    await db.insertInto("userDetails", {
+    await req.db.insertInto("userDetails", {
       id,
       name,
       avatar: "/public/images/avatars/placeholder.png",
     });
 
-    const session = await generateToken({ id: String(id), email });
+    const session = await generateToken(req.db, { id: String(id), email });
     res.statusCode = 201;
     res.setHeader("Content-Type", "application/json");
     return res.end(JSON.stringify(session));

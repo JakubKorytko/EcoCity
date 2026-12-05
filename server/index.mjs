@@ -12,6 +12,8 @@ const forbiddenRoutes = {
 };
 
 server.middleware(async (req, res) => {
+  req.db = db;
+
   const { type, value } = req.pigDescription ?? {};
 
   if (type === "Page") {
@@ -26,7 +28,7 @@ server.middleware(async (req, res) => {
     const sessionString = cookies.session || "";
 
     try {
-      const sessions = await db.selectWhere("activeSessions", {
+      const sessions = await req.db.selectWhere("activeSessions", {
         token: sessionString,
       });
       const session = sessions.length > 0 ? sessions[0] : null;

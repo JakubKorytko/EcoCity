@@ -1,4 +1,3 @@
-import db from "@/server/database/db";
 import { json } from "@/server/api/helpers";
 import { requireSession } from "@/server/api/auth";
 
@@ -23,19 +22,19 @@ async function createComment(req, res) {
     return reply(res, 400, { error: "Comment must be 1-1000 characters." });
   }
 
-  const reports = await db.selectWhere("reports", { id: reportId });
+  const reports = await req.db.selectWhere("reports", { id: reportId });
   if (reports.length === 0) {
     return reply(res, 404, { error: "Report not found" });
   }
 
-  const id = await db.insertInto("comments", {
+  const id = await req.db.insertInto("comments", {
     reportId,
     authorId: session.userId,
     content,
     createdAt: Date.now(),
   });
 
-  const [comment] = await db.selectWhere("comments", { id });
+  const [comment] = await req.db.selectWhere("comments", { id });
   reply(res, 201, comment);
 }
 
@@ -56,7 +55,7 @@ export default async (req, res) => {
   const { from, to, reportId } = params;
 
   try {
-    let filteredComments = await db.selectAll("comments");
+    let filteredComments = await req.db.selectAll("comments");
 
     if (reportId) {
       filteredComments = filteredComments.filter(

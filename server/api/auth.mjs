@@ -1,7 +1,6 @@
 import crypto from "crypto";
-import db from "@/server/database/db.mjs";
 
-async function getUserDetails(user) {
+async function getUserDetails(db, user) {
   const userDetails = await db.selectWhere("userDetails", { id: user.id });
   const details = userDetails[0] || {};
   return {
@@ -12,8 +11,8 @@ async function getUserDetails(user) {
   };
 }
 
-export async function generateToken(user) {
-  const details = await getUserDetails(user);
+export async function generateToken(db, user) {
+  const details = await getUserDetails(db, user);
 
   if (!details) return null;
 
@@ -40,7 +39,7 @@ export async function generateToken(user) {
 export async function requireSession(req, res) {
   const token = (req.headers["authorization"] ?? "").split(" ")[1];
   const sessions = token
-    ? await db.selectWhere("activeSessions", { token })
+    ? await req.db.selectWhere("activeSessions", { token })
     : [];
 
   if (sessions.length === 0) {
@@ -62,7 +61,7 @@ export default async function authMiddleware(req, res, next) {
   }
 
   const token = authHeader.split(" ")[1];
-  const sessions = await db.selectWhere("activeSessions", { token });
+  const sessions = await req.db.selectWhere("activeSessions", { token });
   if (sessions.length === 0) {
     res.statusCode = 401;
     res.end(JSON.stringify({ error: "Invalid or missing token" }));

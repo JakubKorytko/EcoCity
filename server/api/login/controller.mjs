@@ -1,4 +1,3 @@
-import db from "@/server/database/db";
 import { json } from "@/server/api/helpers";
 import { generateToken } from "@/server/api/auth";
 import { verifyPassword } from "@/server/database/password";
@@ -20,7 +19,7 @@ export default async function (req, res) {
   }
 
   try {
-    const users = await db.selectWhere("users", { email });
+    const users = await req.db.selectWhere("users", { email });
 
     if (users.length === 0) {
       res.statusCode = 401;
@@ -35,7 +34,7 @@ export default async function (req, res) {
       return res.end(JSON.stringify({ error: "Invalid email or password." }));
     }
 
-    const session = await generateToken(user);
+    const session = await generateToken(req.db, user);
 
     res.statusCode = 200;
     res.setHeader("Content-Type", "application/json");

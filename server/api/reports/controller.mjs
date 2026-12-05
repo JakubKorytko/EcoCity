@@ -1,4 +1,3 @@
-import db from "@/server/database/db";
 import { json, generateRandomPolishGeoLocation } from "@/server/api/helpers";
 import { requireSession } from "@/server/api/auth";
 
@@ -29,11 +28,11 @@ async function createReport(req, res) {
     });
   }
 
-  const geoLocationId = await db.insertInto("geoLocations", {
+  const geoLocationId = await req.db.insertInto("geoLocations", {
     ...generateRandomPolishGeoLocation(),
     city: location,
   });
-  const id = await db.insertInto("reports", {
+  const id = await req.db.insertInto("reports", {
     title,
     description,
     status: "New",
@@ -43,7 +42,7 @@ async function createReport(req, res) {
     image: "/public/images/reports/placeholder.png",
   });
 
-  const [report] = await db.selectWhere("reports", { id });
+  const [report] = await req.db.selectWhere("reports", { id });
   reply(res, 201, report);
 }
 
@@ -66,7 +65,7 @@ export default async (req, res) => {
   try {
     if (id) {
       const reportId = parseInt(id);
-      const reports = await db.selectWhere("reports", { id: reportId });
+      const reports = await req.db.selectWhere("reports", { id: reportId });
 
       if (reports.length === 0) {
         res.statusCode = 404;
@@ -79,8 +78,8 @@ export default async (req, res) => {
       return;
     }
 
-    const allReports = await db.selectAll("reports");
-    const geolocations = await db.selectAll("geolocations");
+    const allReports = await req.db.selectAll("reports");
+    const geolocations = await req.db.selectAll("geolocations");
 
     for (const report of allReports) {
       const geolocation = geolocations.find(

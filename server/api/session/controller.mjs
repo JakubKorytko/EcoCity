@@ -1,5 +1,4 @@
 import { json } from "@/server/api/helpers";
-import db from "@/server/database/db";
 
 export default async function (req, res) {
   if (req.method !== "POST") {
@@ -16,7 +15,7 @@ export default async function (req, res) {
   }
 
   try {
-    const sessions = await db.selectWhere("activeSessions", { token });
+    const sessions = await req.db.selectWhere("activeSessions", { token });
 
     if (sessions.length === 0) {
       res.statusCode = 401;
@@ -27,7 +26,7 @@ export default async function (req, res) {
 
     const session = sessions[0];
 
-    const userDetails = await db.selectWhere("userDetails", {
+    const userDetails = await req.db.selectWhere("userDetails", {
       id: session.userId,
     });
     const details = userDetails[0] || {};
