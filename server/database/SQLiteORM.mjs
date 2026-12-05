@@ -149,4 +149,5 @@ class SQLiteORM {
   }
 }
 
+export { databasePath };
 export default SQLiteORM;
