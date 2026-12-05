@@ -55,6 +55,7 @@ function getRecentReportsArray(reports, users, count = 3) {
 
       return {
         id: report.id,
+        authorId: report.authorId,
         author: user ? user.name : "Unknown",
         avatarUrl: user ? user.avatar : null,
         timeDifference: getTimeDifference(timeReference),

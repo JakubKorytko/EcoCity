@@ -1,12 +1,7 @@
 <content>
+  <PageHeader />
   <main>
     <section>
-      <div>
-        <h3>My Dashboard</h3>
-        <NavLink to="/report/add" class="button green-button"
-          >+ New Report</NavLink
-        >
-      </div>
       <section>
         <DashboardCards />
       </section>
@@ -50,10 +45,10 @@
         display: flex;
         flex-direction: column;
         gap: 40px;
-        width: 70%;
+        width: var(--container);
 
         @media (max-width: 800px) {
-          width: 92%;
+          width: var(--container);
         }
 
         > div {
@@ -104,6 +99,12 @@
 <script>
   $H.observe("reports");
   $H.observe("user");
+
+  $element("PageHeader").pass({
+    title: "My Dashboard",
+    subtitle: "Your reports and where they stand.",
+    action: { to: "/report/add", label: "+ New Report" },
+  });
 
   if (!$H.reports) throw out;
 

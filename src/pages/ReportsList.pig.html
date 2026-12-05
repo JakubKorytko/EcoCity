@@ -1,7 +1,7 @@
 <content>
+  <PageHeader />
   <main>
     <section>
-      <h3>Environmental Reports</h3>
       <div>
         <input type="search" placeholder="Search reports..." />
         <button class="button white-button">In this week</button>
@@ -40,10 +40,10 @@
         display: flex;
         flex-direction: column;
         gap: 32px;
-        width: 70%;
+        width: var(--container);
 
         @media (max-width: 800px) {
-          width: 92%;
+          width: var(--container);
         }
 
         > div {
@@ -77,6 +77,11 @@
 
 <script>
   $H.observe("reports");
+
+  $element("PageHeader").pass({
+    title: "Environmental Reports",
+    subtitle: "Everything neighbours have reported, newest first.",
+  });
 
   if (!$H.reports) throw out;
 

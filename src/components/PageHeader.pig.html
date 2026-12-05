@@ -1,0 +1,78 @@
+<content>
+  <header>
+    <div>
+      <div class="text">
+        <h1></h1>
+        <p></p>
+      </div>
+    </div>
+  </header>
+</content>
+
+<style>
+  @import "/public/styles/globals.css";
+
+  :host {
+    display: block;
+    width: 100%;
+  }
+
+  header {
+    padding: 44px max(24px, calc((100% - 1280px) / 2));
+    background:
+      url("/public/images/contours-dark.svg") center / cover no-repeat,
+      var(--ink);
+
+    > div {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+  }
+
+  h1 {
+    margin: 0;
+    color: #fffdf8;
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 42px;
+  }
+
+  p {
+    margin: 6px 0 0;
+    color: #b9c7be;
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  @media (max-width: 800px) {
+    header {
+      padding: 28px 6%;
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 34px;
+    }
+  }
+</style>
+
+<script>
+  const { title, subtitle, action } = $attrs;
+
+  $element("h1").textContent = title ?? "";
+  $element("p").textContent = subtitle ?? "";
+
+  $element("header > div").querySelectorAll("[data-action]").forEach((el) => el.remove());
+
+  if (action) {
+    const link = $`<NavLink ${{ to: action.to }} />`;
+    link.className = "button white-button-primary";
+    link.setAttribute("data-action", "");
+    link.textContent = action.label;
+    $element("header > div").append(link);
+  }
+</script>
