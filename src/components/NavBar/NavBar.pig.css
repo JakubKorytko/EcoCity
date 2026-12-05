@@ -12,12 +12,9 @@ NavLink.active:not(header *) {
   padding: 14px 0;
   justify-content: center;
   align-items: center;
-  background: #fff;
-  box-shadow:
-    0 1px 2px 0 rgba(0, 0, 0, 0.05),
-    0 0 0 0 rgba(0, 0, 0, 0),
-    0 0 0 0 rgba(0, 0, 0, 0);
-  color: #1f2937;
+  background: #fffdf8;
+  border: 1px solid #e4dfd0;
+  color: #1b2a22;
   font-size: 20px;
   line-height: 28px;
   transition: margin-top 0.3s;
@@ -46,7 +43,7 @@ NavLink.active:not(header *) {
       justify-content: flex-end;
       align-items: center;
       gap: 30px;
-      color: #4b5563;
+      color: #46554c;
       font-size: 16px;
       line-height: 24px;
       transition: ease-in-out opacity 0.2s;
@@ -58,7 +55,7 @@ NavLink.active:not(header *) {
 
         &:not(:is(.button, .active)) {
           &:hover {
-            color: #0fc88f;
+            color: #2a8a61;
           }
           transition: color 0.3s;
         }
