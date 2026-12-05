@@ -1,15 +1,15 @@
 <content>
   <div>
     <section>
+      <div>
+        <img src="/public/images/reports/placeholder.png" alt="placeholder" />
+      </div>
       <h3>Description</h3>
       <p>
         Large amounts of construction waste and household items have been dumped
         near the river bank. This poses environmental risks and affects the
         local wildlife.
       </p>
-      <div>
-        <img src="/public/images/reports/placeholder.png" alt="placeholder" />
-      </div>
     </section>
     <section>
       <h3>Comments</h3>
@@ -133,13 +133,14 @@
           > div {
             display: flex;
             flex-direction: row;
-            margin-top: 16px;
+            margin: 0 0 8px;
             gap: 20px;
 
             img {
-              max-width: 45%;
-              max-height: 200px;
+              width: 100%;
+              max-height: 380px;
               height: auto;
+              object-fit: cover;
               border-radius: 8px;
             }
           }

@@ -39,8 +39,12 @@
 
     > div {
       display: flex;
-      gap: 16px;
+      gap: 10px;
       flex-direction: column;
+      padding: 14px 16px;
+      background: #f8f5ec;
+      border: 1px solid #ece7d8;
+      border-radius: 8px;
 
       > div {
         display: flex;
@@ -49,8 +53,9 @@
         align-items: center;
 
         img {
-          width: 32px;
-          height: 32px;
+          width: 36px;
+          height: 36px;
+          object-fit: cover;
           border-radius: 50%;
         }
 
@@ -66,9 +71,11 @@
         }
       }
 
-      p {
-        font-size: 14px;
-        color: #46554c; /* gray-700 */
+      > p {
+        font-size: 15px;
+        line-height: 22px;
+        color: #2f3d35;
+        overflow-wrap: anywhere;
       }
     }
   }

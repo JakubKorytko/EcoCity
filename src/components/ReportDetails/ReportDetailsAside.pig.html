@@ -15,7 +15,9 @@
     </section>
     <section>
       <h4>Location</h4>
-      <img src="/public/images/other_icons/location.svg" alt="placeholder" />
+      <div class="map">
+        <img src="/public/images/other_icons/location.svg" alt="placeholder" />
+      </div>
       <div>
         <p>River Park, North Section</p>
         <p>Coordinates: 51.5074° N, 0.1278° W</p>
@@ -108,11 +110,21 @@
         flex-direction: column;
         gap: 25px;
 
-        img {
-          width: auto;
-          height: 40px;
-          align-self: flex-start;
-          border-radius: 8px;
+        .map {
+          display: grid;
+          place-items: center;
+          height: 150px;
+          border-radius: 6px;
+          border: 1px solid #e4dfd0;
+          background:
+            url("/public/images/contours-light.svg") center / cover no-repeat,
+            #e9efe4;
+        }
+
+        .map img {
+          width: 34px;
+          height: 34px;
+          border-radius: 0;
         }
 
         p:first-child {
