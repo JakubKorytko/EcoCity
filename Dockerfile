@@ -10,5 +10,5 @@ COPY Pig.html ./Pig.html
 COPY src ./src
 COPY server ./server
 
-CMD ["node", "pig.mjs"]
+CMD ["sh", "-c", "node pig.mjs build && node pig.mjs --prod"]
 EXPOSE 2137
