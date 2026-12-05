@@ -131,15 +131,45 @@
 
 <script>
   import CookieManager from "/modules/CookieManager.pig";
+  import { getUrlParams } from "/modules/helpers.pig";
+
+  $H.observe("reports");
+  $H.observe("user");
 
   const toast = (type, title, message) =>
     window.ecoCityToastManager.show({ type, title, message });
 
-  $element("button.cancel").on("click", (e) => {
+  // With ?id= the form edits that report instead of creating one.
+  const editId = window.location.params?.id ?? getUrlParams().id;
+  if (editId && (!$H.reports || !$H.user)) throw out;
+
+  const editing = editId
+    ? $H.reports.find((report) => String(report.id) === String(editId))
+    : null;
+  const canEdit =
+    editing &&
+    ($H.user?.id === editing.authorId || $H.user?.role === "admin");
+
+  if (editId && !canEdit) {
+    toast("error", "Cannot edit", "You can only edit your own reports.");
     $navigate("/");
+    throw out;
+  }
+
+  $element("button.cancel").on("click", (e) => {
+    $navigate(editing ? `/report?id=${editing.id}` : "/");
   });
 
   $element("textarea").value = "";
+
+  if (editing) {
+    $element("h2").textContent = "Edit Report";
+    $element("section > p").textContent = "Update the details of your report";
+    $element("button[type='submit']").textContent = "Save Changes";
+    $element("#title").value = editing.title;
+    $element("#location").value = editing.geoLocation?.city ?? "";
+    $element("#description").value = editing.description;
+  }
 
   $element("button[type='submit']").on("click", async (e) => {
     if (!$element("form", HTMLFormElement.prototype).checkValidity()) return;
@@ -147,9 +177,10 @@
 
     try {
       const response = await $api("/reports", {
-        method: "POST",
+        method: editing ? "PATCH" : "POST",
         headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
         body: JSON.stringify({
+          ...(editing && { id: editing.id }),
           title: $element("#title").value,
           location: $element("#location").value,
           description: $element("#description").value,
@@ -158,14 +189,21 @@
       const result = await response.json();
 
       if (!response.ok) {
-        return toast("error", "Report not sent", result.error ?? "Try again.");
+        return toast("error", "Report not saved", result.error ?? "Try again.");
+      }
+
+      if (editing) {
+        Object.assign(editing, result);
+        editing.geoLocation.city = $element("#location").value.trim();
+        toast("success", "Report updated", "Your changes are saved.");
+        return $navigate(`/report?id=${editing.id}`);
       }
 
       $H.reports = $$(await $api("/reports", { method: "GET" }, "json"));
       toast("success", "Report sent", "Thanks for helping keep the city clean.");
       $navigate("/");
     } catch {
-      toast("error", "Report not sent", "Could not reach the server.");
+      toast("error", "Report not saved", "Could not reach the server.");
     }
   });
 </script>

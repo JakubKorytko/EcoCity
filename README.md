@@ -10,7 +10,7 @@ and engage with the community through comments and discussions.
 
 - **User Authentication**: Registration, login and token-based sessions
 - **Environmental Reporting**: Submit reports with a title, location and description
-- **Interactive Dashboard**: View your submitted reports and activity
+- **Interactive Dashboard**: View, edit and update the status of your reports
 - **Community Engagement**: Comment on reports and collaborate on solutions
 - **Geolocation**: City names for seeded reports are resolved through Nominatim
 - **Demo sandboxes**: In production every visitor gets a private, short-lived copy of the data (see [Demo mode](#demo-mode))
@@ -109,13 +109,14 @@ ecocity/
 
 - `GET /api/reports` - Get all reports
 - `POST /api/reports` - Create a report (signed in)
+- `PATCH /api/reports` - Edit a report or change its status (author or admin)
 - `GET /api/comments` - Get comments for a report
 - `POST /api/comments` - Add a comment to a report (signed in)
 - `GET /api/users` - Get users details
 - `POST /api/register` - Create an account and start a session
 - `POST /api/login` - Authenticate a user
 - `POST /api/logout` - End a user session
-- `POST /api/session` - Get session information & verify user authentication
+- `POST /api/session` - Get session information & verify user authentication (empty `{}` for guests)
 
 ## Technologies
 

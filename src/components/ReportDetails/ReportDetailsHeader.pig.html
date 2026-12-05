@@ -18,7 +18,9 @@
 </content>
 
 <script>
-  import { notImplemented } from "/modules/helpers.pig";
+  import CookieManager from "/modules/CookieManager.pig";
+
+  const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
 
   const { data } = $attrs;
   const { report, user, comments } = data ?? {};
@@ -27,7 +29,8 @@
 
   if (!report || !user) throw out;
 
-  $B.didUserCreateReport = $H.user && report.authorId === $H.user.id;
+  $B.didUserCreateReport =
+    $H.user && (report.authorId === $H.user.id || $H.user.role === "admin");
 
   $element("div>h3").innerText = report.title || "Report Title";
   $element("div>section>span:nth-child(1)").innerText =
@@ -40,11 +43,58 @@
     `badge badge-${report.status?.toLowerCase() || "badge"}`;
 
   $element(".edit")?.on("click", () => {
-    notImplemented("Edit report");
+    $navigate(`/report/add?id=${report.id}`);
   });
 
-  $element(".update")?.on("click", () => {
-    notImplemented("Update report status");
+  $element(".update")?.on("click", (event) => {
+    const button = event.currentTarget;
+    const select = document.createElement("select");
+    select.className = "status-select";
+    select.innerHTML = STATUSES.map(
+      (status) =>
+        `<option${status === report.status ? " selected" : ""}>${status}</option>`,
+    ).join("");
+    button.replaceWith(select);
+    select.focus();
+
+    // Removing a focused select fires blur synchronously, so the flag stops close() re-entering itself.
+    let closed = false;
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      select.replaceWith(button);
+    };
+
+    select.addEventListener("blur", close);
+    select.addEventListener("change", async () => {
+      const status = select.value;
+      try {
+        const response = await $api("/reports", {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
+          body: JSON.stringify({ id: report.id, status }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+
+        report.status = status;
+        const badge = $element("div>section>span:nth-child(3)");
+        badge.innerText = status;
+        badge.className = `badge badge-${status.toLowerCase()}`;
+        window.ecoCityToastManager.show({
+          type: "success",
+          title: "Status updated",
+          message: `Report marked as ${status}.`,
+        });
+      } catch (error) {
+        window.ecoCityToastManager.show({
+          type: "error",
+          title: "Status not updated",
+          message: error.message || "Try again.",
+        });
+      }
+      close();
+    });
   });
 </script>
 
@@ -53,6 +103,15 @@
 
   :host {
     display: contents;
+  }
+
+  .status-select {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fffdf8;
+    color: var(--ink);
+    font: inherit;
   }
 
   header {

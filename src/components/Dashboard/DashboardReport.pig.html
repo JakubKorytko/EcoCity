@@ -1,8 +1,6 @@
 <content><!-- logic only --></content>
 
 <script>
-  import { notImplemented } from "/modules/helpers.pig";
-
   const { data } = $attrs;
 
   const trElement = document.createElement("tr");
@@ -28,7 +26,7 @@
   trElement.querySelector("td:last-of-type > div").prepend(navLink);
   $document.append(trElement);
 
-  $element("img#edit").on("click", () => notImplemented("Edit report"));
+  $element("img#edit").on("click", () => $navigate(`/report/add?id=${data.id}`));
 </script>
 
 <style>
