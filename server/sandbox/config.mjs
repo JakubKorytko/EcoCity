@@ -1,0 +1,20 @@
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
+
+const env = (name, fallback) => Number(process.env[name] ?? fallback);
+
+export default {
+  // Live sandboxes, each one backed by its own sqlite3 process.
+  maxTenants: env("DEMO_MAX_TENANTS", 25),
+  tenantIdleMs: env("DEMO_TENANT_IDLE_MS", HOUR),
+  tenantMaxAgeMs: env("DEMO_TENANT_MAX_AGE_MS", 3 * HOUR),
+  // 4 KiB pages; the seeded template is about 11 pages.
+  tenantMaxPages: env("DEMO_TENANT_MAX_PAGES", 256),
+
+  apiPerMinute: env("DEMO_API_PER_MINUTE", 120),
+  newTenantsPerHour: env("DEMO_NEW_TENANTS_PER_HOUR", 5),
+
+  // Behind a reverse proxy the client address comes from X-Forwarded-For.
+  trustProxy: process.env.DEMO_TRUST_PROXY === "1",
+  reaperMs: env("DEMO_REAPER_MS", MINUTE),
+};
