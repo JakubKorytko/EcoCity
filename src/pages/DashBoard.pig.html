@@ -103,13 +103,18 @@
 
 <script>
   $H.observe("reports");
+  $H.observe("user");
 
   if (!$H.reports) throw out;
 
+  const ownReports = $H.reports.filter(
+    (report) => report.authorId === $H.user?.id,
+  );
+
   $element("PaginationFooter").pass({
     page: 1,
-    totalPages: Math.ceil($H.reports.length / 10),
-    totalReports: $H.reports.length,
+    totalPages: Math.max(1, Math.ceil(ownReports.length / 10)),
+    totalReports: ownReports.length,
     reportsPerPage: 10,
   });
 </script>
