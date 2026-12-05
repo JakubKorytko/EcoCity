@@ -1,6 +1,62 @@
 import db from "@/server/database/db";
+import { json, generateRandomPolishGeoLocation } from "@/server/api/helpers";
+import { requireSession } from "@/server/api/auth";
+
+function reply(res, status, body) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify(body));
+}
+
+async function createReport(req, res) {
+  const session = await requireSession(req, res);
+  if (!session) return;
+
+  const body = await json(req);
+  const title = String(body.title ?? "").trim();
+  const location = String(body.location ?? "").trim();
+  const description = String(body.description ?? "").trim();
+
+  if (!title || title.length > 100) {
+    return reply(res, 400, { error: "Title must be 1-100 characters." });
+  }
+  if (!location || location.length > 100) {
+    return reply(res, 400, { error: "Location must be 1-100 characters." });
+  }
+  if (!description || description.length > 2000) {
+    return reply(res, 400, {
+      error: "Description must be 1-2000 characters.",
+    });
+  }
+
+  const geoLocationId = await db.insertInto("geoLocations", {
+    ...generateRandomPolishGeoLocation(),
+    city: location,
+  });
+  const id = await db.insertInto("reports", {
+    title,
+    description,
+    status: "New",
+    createdAt: Date.now(),
+    authorId: session.userId,
+    geoLocationId,
+    image: "/public/images/reports/placeholder.png",
+  });
+
+  const [report] = await db.selectWhere("reports", { id });
+  reply(res, 201, report);
+}
 
 export default async (req, res) => {
+  if (req.method === "POST") {
+    try {
+      return await createReport(req, res);
+    } catch (error) {
+      console.error("Error creating report:", error);
+      return reply(res, 500, { error: "Internal Server Error" });
+    }
+  }
+
   const params = Object.fromEntries(
     new URLSearchParams(req.url.split("?")[1]).entries(),
   );
