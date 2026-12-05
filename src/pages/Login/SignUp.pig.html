@@ -127,16 +127,50 @@
 
 <script>
   import { transition } from "/modules/helpers.pig";
-  import {notImplemented} from "/modules/helpers.pig";
+  import CookieManager from "/modules/CookieManager.pig";
 
   $B.isPasswordVisible = [];
 
-  $element("button[type='submit']").on("click", (e) => {
-    if ($element("form", HTMLFormElement.prototype).checkValidity()) {
-      e.preventDefault();
-      notImplemented("Sign up");
+  const toast = (type, title, message) =>
+    window.ecoCityToastManager.show({ type, title, message });
+
+  $element("button[type='submit']").on("click", async (e) => {
+    if (!$element("form", HTMLFormElement.prototype).checkValidity()) return;
+    e.preventDefault();
+
+    const password = $element("#password").value;
+    if (password !== $element("#confirm-password").value) {
+      return toast("error", "Passwords differ", "Both passwords must match.");
     }
-  })
+
+    const name = [$element("#first-name").value, $element("#last-name").value]
+      .map((part) => part.trim())
+      .join(" ");
+
+    try {
+      const response = await $api("/register", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          email: $element("#email").value,
+          password,
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        return toast("error", "Sign up failed", result.error ?? "Try again.");
+      }
+
+      CookieManager.set("session", result.token);
+      $H.user = result.user;
+      $H.isAuthenticated = true;
+      toast("success", "Account created", `Welcome, ${result.user.name}!`);
+      $navigate("/");
+    } catch {
+      toast("error", "Sign up failed", "Could not reach the server.");
+    }
+  });
 
   $elements(".eye").forEach((eye, index) => {
     $B.isPasswordVisible[index] = false;
