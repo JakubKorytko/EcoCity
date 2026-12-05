@@ -14,8 +14,8 @@
     <section>
       <h3>Comments</h3>
       <RenderIf condition="H$isAuthenticated">
-        <textarea>Add a comment...</textarea>
-        <button class="button green-button">Post Comment</button>
+        <textarea placeholder="Add a comment..."></textarea>
+        <button class="button green-button post-comment">Post Comment</button>
       </RenderIf>
       <div></div>
     </section>
@@ -23,6 +23,8 @@
 </content>
 
 <script>
+  import CookieManager from "/modules/CookieManager.pig";
+
   const { data } = $attrs;
   const { report, user, comments } = data ?? {};
 
@@ -54,6 +56,32 @@
   }
 
   $element("div>section:nth-child(2)>div").append(...commentElements);
+
+  $element(".post-comment")?.on("click", async () => {
+    const textarea = $element("textarea");
+    const content = textarea.value.trim();
+    if (!content) return;
+
+    const response = await $api("/comments", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
+      body: JSON.stringify({ reportId: report.id, content }),
+    });
+    const result = await response.json();
+
+    if (!response.ok) {
+      return window.ecoCityToastManager.show({
+        type: "error",
+        title: "Comment not sent",
+        message: result.error ?? "Try again.",
+      });
+    }
+
+    textarea.value = "";
+    $element("div>section:nth-child(2)>div").prepend(
+      $`<ReportComment ${{ data: { comment: result, user: $H.user } }} />`,
+    );
+  });
 </script>
 
 <style>
