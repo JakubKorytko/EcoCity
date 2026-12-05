@@ -1,0 +1,64 @@
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { randomBytes } from "crypto";
+import SQLiteORM from "../database/SQLiteORM.mjs";
+import config from "./config.mjs";
+
+const tenantsDir = path.join(os.tmpdir(), "ecocity-tenants");
+const tenants = new Map();
+
+export class TenantLimitError extends Error {}
+
+export function getTenant(id) {
+  const tenant = tenants.get(id);
+  if (!tenant) return null;
+  tenant.lastUsed = Date.now();
+  return tenant;
+}
+
+// Copies the seeded template into a private database with its own sqlite3 process.
+export async function createTenant(templatePath) {
+  if (tenants.size >= config.maxTenants) {
+    throw new TenantLimitError("All demo sandboxes are in use.");
+  }
+
+  const id = randomBytes(16).toString("hex");
+  const file = path.join(tenantsDir, `${id}.sqlite`);
+  fs.copyFileSync(templatePath, file);
+
+  const now = Date.now();
+  const tenant = { id, file, db: new SQLiteORM(file), createdAt: now, lastUsed: now };
+  tenants.set(id, tenant);
+
+  await tenant.db.query("PRAGMA foreign_keys = ON");
+  await tenant.db.query(`PRAGMA max_page_count = ${config.tenantMaxPages}`);
+
+  return tenant;
+}
+
+async function destroyTenant(tenant) {
+  tenants.delete(tenant.id);
+  await tenant.db.close();
+  fs.rmSync(tenant.file, { force: true });
+}
+
+export function startReaper() {
+  fs.mkdirSync(tenantsDir, { recursive: true });
+  for (const name of fs.readdirSync(tenantsDir)) {
+    try {
+      fs.rmSync(path.join(tenantsDir, name), { force: true });
+    } catch {
+      // A file still locked by a leftover process is skipped; its name is never reused.
+    }
+  }
+
+  setInterval(() => {
+    const now = Date.now();
+    for (const tenant of [...tenants.values()]) {
+      const idle = now - tenant.lastUsed > config.tenantIdleMs;
+      const old = now - tenant.createdAt > config.tenantMaxAgeMs;
+      if (idle || old) destroyTenant(tenant).catch(console.error);
+    }
+  }, config.reaperMs).unref();
+}
