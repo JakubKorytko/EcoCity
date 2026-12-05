@@ -9,19 +9,18 @@ export default async function (req, res) {
 
   const { token } = await json(req);
 
+  // Guests have no token; a 200 keeps the console free of expected 4xx noise.
   if (!token) {
-    res.statusCode = 400;
-    return res.end(JSON.stringify({ error: "Token is required." }));
+    res.setHeader("Content-Type", "application/json");
+    return res.end(JSON.stringify({}));
   }
 
   try {
     const sessions = await req.db.selectWhere("activeSessions", { token });
 
     if (sessions.length === 0) {
-      res.statusCode = 401;
-      return res.end(
-        JSON.stringify({ error: "Invalid or expired session token." }),
-      );
+      res.setHeader("Content-Type", "application/json");
+      return res.end(JSON.stringify({}));
     }
 
     const session = sessions[0];
@@ -30,9 +29,11 @@ export default async function (req, res) {
       id: session.userId,
     });
     const details = userDetails[0] || {};
+    const [account] = await req.db.selectWhere("users", { id: session.userId });
     const user = {
       id: session.userId,
       email: session.email,
+      role: account?.role || "user",
       name: details.name || "Unknown User",
       avatar: details.avatar || "/public/images/avatars/placeholder.png",
     };
