@@ -1,6 +1,9 @@
 import server from "@Piglet/libs/server";
 import CONST from "@Piglet/misc/CONST";
-import db from "@/server/database/db";
+import sandbox from "@/server/sandbox/middleware";
+import { startReaper } from "@/server/sandbox/tenants";
+
+startReaper();
 
 server.listen(CONST.PORT, () => {
   console.log("Server is ready!");
@@ -12,7 +15,8 @@ const forbiddenRoutes = {
 };
 
 server.middleware(async (req, res) => {
-  req.db = db;
+  await sandbox(req, res);
+  if (res.writableEnded) return;
 
   const { type, value } = req.pigDescription ?? {};
 
@@ -50,21 +54,3 @@ server.middleware(async (req, res) => {
     }
   }
 });
-
-const time = 1000 * 60 * 60;
-
-async function clearOldSessions() {
-  const oneHourAgo = Date.now() - time;
-
-  try {
-    await db.query(
-      `DELETE FROM activeSessions WHERE createdAt < ${oneHourAgo}`,
-    );
-    console.log("Old sessions cleared successfully.");
-  } catch (error) {
-    console.error("Error clearing old sessions:", error);
-  }
-}
-
-// Run the cleanup function every hour
-setInterval(clearOldSessions, time);
