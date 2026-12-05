@@ -25,7 +25,9 @@ function generateRandomPolishGeoLocation() {
 async function getCityNameFromCoords(lat, lon) {
   const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`;
 
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    headers: { "User-Agent": "EcoCity/0.0.1 (github.com/JakubKorytko/EcoCity)" },
+  });
 
   if (!response.ok) {
     throw new Error(`Nominatim request failed: ${response.status}`);
