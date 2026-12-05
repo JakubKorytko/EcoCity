@@ -2,6 +2,8 @@ import SQLiteORM from "./SQLiteORM.mjs";
 import { mockData, setupSchema } from "./helpers.mjs";
 import { sandboxEnabled } from "../sandbox/config.mjs";
 
+const HOUR = 60 * 60 * 1000;
+
 const db = new SQLiteORM();
 
 // The seeded file doubles as the template every sandbox is copied from.
@@ -10,6 +12,19 @@ export const ready = (async () => {
   await mockData(db);
   // The shared template must not carry sessions into sandboxes; without sandboxes they stay valid across restarts.
   if (sandboxEnabled) await db.query("DELETE FROM activeSessions");
+
+  // Seed dates are relative to the first run; shift them so the newest report always looks recent.
+  const [{ newest }] = await db.queryRows(
+    `SELECT MAX(CAST(createdAt AS INTEGER), CAST(COALESCE(NULLIF(updatedAt, ''), 0) AS INTEGER)) AS newest
+      FROM reports ORDER BY newest DESC LIMIT 1`,
+  );
+  const shift = Date.now() - 2 * HOUR - Number(newest);
+  if (newest && shift > 6 * HOUR) {
+    await db.query(`UPDATE reports SET createdAt = createdAt + ${shift},
+      updatedAt = CASE WHEN updatedAt IS NULL OR updatedAt = '' THEN updatedAt ELSE updatedAt + ${shift} END`);
+    await db.query(`UPDATE comments SET createdAt = createdAt + ${shift},
+      updatedAt = CASE WHEN updatedAt IS NULL OR updatedAt = '' THEN updatedAt ELSE updatedAt + ${shift} END`);
+  }
 })();
 
 export default db;
