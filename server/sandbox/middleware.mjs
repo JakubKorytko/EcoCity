@@ -1,3 +1,4 @@
+import CONST from "@Piglet/misc/CONST";
 import db, { ready } from "../database/db.mjs";
 import { databasePath } from "../database/SQLiteORM.mjs";
 import config from "./config.mjs";
@@ -8,6 +9,11 @@ import { createTenant, getTenant, TenantLimitError } from "./tenants.mjs";
 const SANDBOX_STARTERS = new Set(["/api/login", "/api/register"]);
 
 const COOKIE = "demo";
+
+// Dev mode reloads modules on every request, which would drop the sandboxes, so it uses the one shared database.
+const enabled = process.env.DEMO_SANDBOX
+  ? process.env.DEMO_SANDBOX === "1"
+  : CONST.isProd;
 
 function readCookie(req, name) {
   for (const part of (req.headers.cookie ?? "").split(";")) {
@@ -25,6 +31,11 @@ function refuse(res, status, error) {
 // Sets req.db to the visitor's sandbox, or to the shared read-only template when they have none yet.
 export default async function sandbox(req, res) {
   await ready;
+
+  if (!enabled) {
+    req.db = db;
+    return;
+  }
 
   const url = req.url.split("?")[0];
   const isApi = url.startsWith("/api/");
