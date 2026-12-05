@@ -1,6 +1,54 @@
 import db from "@/server/database/db";
+import { json } from "@/server/api/helpers";
+import { requireSession } from "@/server/api/auth";
+
+function reply(res, status, body) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify(body));
+}
+
+async function createComment(req, res) {
+  const session = await requireSession(req, res);
+  if (!session) return;
+
+  const body = await json(req);
+  const reportId = parseInt(body.reportId, 10);
+  const content = String(body.content ?? "").trim();
+
+  if (!Number.isInteger(reportId)) {
+    return reply(res, 400, { error: "Report is required." });
+  }
+  if (!content || content.length > 1000) {
+    return reply(res, 400, { error: "Comment must be 1-1000 characters." });
+  }
+
+  const reports = await db.selectWhere("reports", { id: reportId });
+  if (reports.length === 0) {
+    return reply(res, 404, { error: "Report not found" });
+  }
+
+  const id = await db.insertInto("comments", {
+    reportId,
+    authorId: session.userId,
+    content,
+    createdAt: Date.now(),
+  });
+
+  const [comment] = await db.selectWhere("comments", { id });
+  reply(res, 201, comment);
+}
 
 export default async (req, res) => {
+  if (req.method === "POST") {
+    try {
+      return await createComment(req, res);
+    } catch (error) {
+      console.error("Error creating comment:", error);
+      return reply(res, 500, { error: "Internal Server Error" });
+    }
+  }
+
   const params = Object.fromEntries(
     new URLSearchParams(req.url.split("?")[1]).entries(),
   );
@@ -12,7 +60,7 @@ export default async (req, res) => {
 
     if (reportId) {
       filteredComments = filteredComments.filter(
-        (comment) => comment.reportId === parseInt(reportId),
+        (comment) => String(comment.reportId) === String(parseInt(reportId)),
       );
     }
 
