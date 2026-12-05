@@ -1,5 +1,12 @@
+import CONST from "@Piglet/misc/CONST";
+
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
+
+// Dev mode reloads modules on every request, which would drop the sandboxes, so it uses the one shared database.
+export const sandboxEnabled = process.env.DEMO_SANDBOX
+  ? process.env.DEMO_SANDBOX === "1"
+  : CONST.isProd;
 
 const env = (name, fallback) => Number(process.env[name] ?? fallback);
 
