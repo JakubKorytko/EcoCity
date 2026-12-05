@@ -27,7 +27,7 @@ export default async function (req, res) {
       return res.end(JSON.stringify({ error: "Session not found." }));
     }
 
-    await db.query(`DELETE FROM activeSessions WHERE token = '${token}'`);
+    await db.deleteWhere("activeSessions", { token });
     res.statusCode = 200;
     return res.end(JSON.stringify({ message: "Logout successful." }));
   } catch (error) {
