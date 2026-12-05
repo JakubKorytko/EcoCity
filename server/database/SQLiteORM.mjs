@@ -106,6 +106,19 @@ class SQLiteORM {
     await this.query(`DELETE FROM ${tableName} WHERE ${whereClause}`);
   }
 
+  async updateWhere(tableName, values, conditions) {
+    const quote = (v) => `'${String(v).replace(/'/g, "''")}'`;
+    const setClause = Object.entries(values)
+      .map(([k, v]) => `${k} = ${quote(v)}`)
+      .join(", ");
+    const whereClause = Object.entries(conditions)
+      .map(([k, v]) => `${k} = ${quote(v)}`)
+      .join(" AND ");
+    await this.query(
+      `UPDATE ${tableName} SET ${setClause} WHERE ${whereClause}`,
+    );
+  }
+
   async getTableColumns(tableName) {
     const result = await this.query(`PRAGMA table_info(${tableName})`);
     return result

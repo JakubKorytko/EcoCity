@@ -3,9 +3,11 @@ import crypto from "crypto";
 async function getUserDetails(db, user) {
   const userDetails = await db.selectWhere("userDetails", { id: user.id });
   const details = userDetails[0] || {};
+  const [account] = await db.selectWhere("users", { id: user.id });
   return {
     id: user.id,
     email: user.email,
+    role: account?.role || "user",
     name: details.name || "Unknown User",
     avatar: details.avatar || "/public/images/avatars/placeholder.png",
   };

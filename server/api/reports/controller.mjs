@@ -50,7 +50,86 @@ async function createReport(req, res) {
   reply(res, 201, report);
 }
 
+const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
+
+async function updateReport(req, res) {
+  const session = await requireSession(req, res);
+  if (!session) return;
+
+  const body = await json(req);
+  const id = parseInt(body.id);
+  const [report] = Number.isInteger(id)
+    ? await req.db.selectWhere("reports", { id })
+    : [];
+  if (!report) return reply(res, 404, { error: "Report not found." });
+
+  const [user] = await req.db.selectWhere("users", { id: session.userId });
+  const isAdmin = user?.role === "admin";
+  const isAuthor = String(report.authorId) === String(session.userId);
+  if (!isAdmin && !isAuthor) {
+    return reply(res, 403, { error: "You can only change your own reports." });
+  }
+
+  const values = {};
+  if (body.title !== undefined) {
+    const title = String(body.title).trim();
+    if (!title || title.length > 100) {
+      return reply(res, 400, { error: "Title must be 1-100 characters." });
+    }
+    values.title = title;
+  }
+  if (body.description !== undefined) {
+    const description = String(body.description).trim();
+    if (!description || description.length > 2000) {
+      return reply(res, 400, {
+        error: "Description must be 1-2000 characters.",
+      });
+    }
+    values.description = description;
+  }
+  if (body.status !== undefined) {
+    if (!STATUSES.includes(body.status)) {
+      return reply(res, 400, { error: "Unknown status." });
+    }
+    values.status = body.status;
+  }
+
+  let city;
+  if (body.location !== undefined) {
+    city = String(body.location).trim();
+    if (!city || city.length > 100) {
+      return reply(res, 400, { error: "Location must be 1-100 characters." });
+    }
+  }
+
+  if (Object.keys(values).length === 0 && city === undefined) {
+    return reply(res, 400, { error: "Nothing to update." });
+  }
+
+  values.updatedAt = Date.now();
+  await req.db.updateWhere("reports", values, { id });
+  if (city !== undefined) {
+    await req.db.updateWhere(
+      "geoLocations",
+      { city },
+      { id: report.geoLocationId },
+    );
+  }
+
+  const [updated] = await req.db.selectWhere("reports", { id });
+  reply(res, 200, updated);
+}
+
 export default async (req, res) => {
+  if (req.method === "PATCH") {
+    try {
+      return await updateReport(req, res);
+    } catch (error) {
+      console.error("Error updating report:", error);
+      return reply(res, 500, { error: "Internal Server Error" });
+    }
+  }
+
   if (req.method === "POST") {
     try {
       return await createReport(req, res);
