@@ -141,7 +141,10 @@
 </style>
 
 <script>
-  import { notImplemented } from "/modules/helpers.pig";
+  import CookieManager from "/modules/CookieManager.pig";
+
+  const toast = (type, title, message) =>
+    window.ecoCityToastManager.show({ type, title, message });
 
   $element("button.cancel").on("click", (e) => {
     $navigate("/");
@@ -149,10 +152,31 @@
 
   $element("textarea").value = "";
 
-  $element("button[type='submit']").on("click", (e) => {
-    if ($element("form", HTMLFormElement.prototype).checkValidity()) {
-      e.preventDefault();
-      notImplemented("Add new report");
+  $element("button[type='submit']").on("click", async (e) => {
+    if (!$element("form", HTMLFormElement.prototype).checkValidity()) return;
+    e.preventDefault();
+
+    try {
+      const response = await $api("/reports", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
+        body: JSON.stringify({
+          title: $element("#title").value,
+          location: $element("#location").value,
+          description: $element("#description").value,
+        }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        return toast("error", "Report not sent", result.error ?? "Try again.");
+      }
+
+      $H.reports = $$(await $api("/reports", { method: "GET" }, "json"));
+      toast("success", "Report sent", "Thanks for helping keep the city clean.");
+      $navigate("/");
+    } catch {
+      toast("error", "Report not sent", "Could not reach the server.");
     }
   });
 </script>
