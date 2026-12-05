@@ -36,6 +36,23 @@ export async function generateToken(user) {
   };
 }
 
+// Returns the session for the Bearer token, or answers 401 and returns null.
+export async function requireSession(req, res) {
+  const token = (req.headers["authorization"] ?? "").split(" ")[1];
+  const sessions = token
+    ? await db.selectWhere("activeSessions", { token })
+    : [];
+
+  if (sessions.length === 0) {
+    res.statusCode = 401;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ error: "Sign in to do this." }));
+    return null;
+  }
+
+  return sessions[0];
+}
+
 export default async function authMiddleware(req, res, next) {
   const authHeader = req.headers["authorization"];
   if (!authHeader) {
