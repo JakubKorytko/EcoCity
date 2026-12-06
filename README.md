@@ -43,6 +43,12 @@ and engage with the community through comments and discussions.
    cd EcoCity
    ```
 
+1. Install the framework (it is not kept in the repo, this copies it into `piglet/`):
+
+   ```bash
+   npm run setup
+   ```
+
 1. Run the application in development (one shared database, hot reload):
 
    ```bash
@@ -56,7 +62,7 @@ and engage with the community through comments and discussions.
    node pig.mjs --prod
    ```
 
-The framework is vendored in `piglet/` and comes from the [`pigletjs`](https://www.npmjs.com/package/pigletjs) package.
+The framework comes from the [`pigletjs`](https://www.npmjs.com/package/pigletjs) package. `npm run setup` copies it into `piglet/` (git-ignored, pinned to one version in `package.json`); there is no `node_modules`.
 
 ## Demo mode
 
