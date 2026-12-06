@@ -205,7 +205,7 @@
         return $navigate(`/report?id=${editing.id}`);
       }
 
-      $H.reports = $$(await $api("/reports", { method: "GET" }, "json"));
+      $H.reports = await $api("/reports", { method: "GET" }, "json");
       toast("success", "Report sent", "Thanks for helping keep the city clean.");
       $navigate("/");
     } catch {

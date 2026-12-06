@@ -78,7 +78,7 @@
     }
 
     textarea.value = "";
-    $H.comments = $$([...($H.comments ?? []), result]);
+    $H.comments = [...($H.comments ?? []), result];
     $element("div>section:nth-child(2)>div").prepend(
       $`<ReportComment ${{ data: { comment: result, user: $H.user } }} />`,
     );

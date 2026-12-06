@@ -7,13 +7,13 @@
 
   if ($B.firstRender) {
     $api("/reports", { method: "GET" }, "json").then(
-      (value) => ($H.reports = $$(value)),
+      (value) => ($H.reports = value),
     );
     $api("/users", { method: "GET" }, "json").then(
-      (value) => ($H.users = $$(value)),
+      (value) => ($H.users = value),
     );
     $api("/comments", { method: "GET" }, "json").then(
-      (value) => ($H.comments = $$(value)),
+      (value) => ($H.comments = value),
     );
     $api(
       "/session",
