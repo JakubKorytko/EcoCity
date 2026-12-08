@@ -28,11 +28,13 @@ export async function createTenant(templatePath) {
   fs.copyFileSync(templatePath, file);
 
   const now = Date.now();
-  const tenant = { id, file, db: new SQLiteORM(file), createdAt: now, lastUsed: now };
+  const pragmas = [
+    "PRAGMA foreign_keys = ON",
+    `PRAGMA max_page_count = ${config.tenantMaxPages}`,
+  ];
+  const db = new SQLiteORM(file, { pragmas });
+  const tenant = { id, file, db, createdAt: now, lastUsed: now };
   tenants.set(id, tenant);
-
-  await tenant.db.query("PRAGMA foreign_keys = ON");
-  await tenant.db.query(`PRAGMA max_page_count = ${config.tenantMaxPages}`);
 
   return tenant;
 }

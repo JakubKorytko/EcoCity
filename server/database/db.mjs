@@ -1,4 +1,6 @@
+import CONST from "@Piglet/misc/CONST";
 import SQLiteORM from "./SQLiteORM.mjs";
+import secureSeededAccounts from "./accounts.mjs";
 import { mockData, setupSchema } from "./helpers.mjs";
 import { sandboxEnabled } from "../sandbox/config.mjs";
 
@@ -10,6 +12,7 @@ const db = new SQLiteORM();
 export const ready = (async () => {
   await setupSchema(db);
   await mockData(db);
+  await secureSeededAccounts(db, { sandboxEnabled, isProd: CONST.isProd });
   // The shared template must not carry sessions into sandboxes; without sandboxes they stay valid across restarts.
   if (sandboxEnabled) await db.query("DELETE FROM activeSessions");
 
@@ -26,5 +29,10 @@ export const ready = (async () => {
       updatedAt = CASE WHEN updatedAt IS NULL OR updatedAt = '' THEN updatedAt ELSE updatedAt + ${shift} END`);
   }
 })();
+
+// Visitors without a sandbox read the template through a handle that cannot write.
+export const template = sandboxEnabled
+  ? new SQLiteORM(undefined, { readOnly: true })
+  : db;
 
 export default db;

@@ -87,6 +87,10 @@ Settings are environment variables, defaults in [`server/sandbox/config.mjs`](se
 | `DEMO_NEW_TENANTS_PER_HOUR` | `5` | New sandboxes per IP per hour |
 | `DEMO_TRUST_PROXY` | off | Set to `1` behind a reverse proxy to read the client IP from `X-Forwarded-For` |
 
+Behind a reverse proxy, forward the original host (nginx: `proxy_set_header Host $http_host;`), otherwise API writes are refused as cross-origin.
+
+With sandboxes on, the seeded accounts use the demo password from `server/database/mockData.mjs`. A production server with `DEMO_SANDBOX=0` gives them random passwords at startup.
+
 Development mode reloads modules on every request, so sandboxes would not survive there. It uses the single shared database instead.
 
 ## Project Structure

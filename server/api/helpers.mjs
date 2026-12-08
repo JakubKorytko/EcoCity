@@ -1,3 +1,12 @@
+// NUL cannot be stored through the sqlite3 CLI, so a body carrying it counts as unreadable.
+function rejectNul(key, value) {
+  const hasNul = (text) => text.includes(String.fromCharCode(0));
+  if (hasNul(key) || (typeof value === "string" && hasNul(value))) {
+    throw new Error("NUL in request body");
+  }
+  return value;
+}
+
 async function json(req) {
   let body = "";
 
@@ -5,12 +14,12 @@ async function json(req) {
     for await (const chunk of req) {
       body += chunk;
     }
-    body = JSON.parse(body);
+    body = JSON.parse(body, rejectNul);
   } catch {
     body = {};
   }
 
-  return body;
+  return body && typeof body === "object" ? body : {};
 }
 
 function generateRandomPolishGeoLocation() {

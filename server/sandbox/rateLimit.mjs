@@ -5,7 +5,8 @@ const windows = new Map();
 export function clientIp(req) {
   if (config.trustProxy) {
     const forwarded = req.headers["x-forwarded-for"];
-    if (forwarded) return String(forwarded).split(",")[0].trim();
+    // The last entry is the one the trusted proxy added; earlier ones come from the client.
+    if (forwarded) return String(forwarded).split(",").at(-1).trim();
   }
   return req.socket.remoteAddress ?? "unknown";
 }

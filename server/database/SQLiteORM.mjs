@@ -5,12 +5,22 @@ import path from "path";
 
 const databasePath = path.join(import.meta.dirname, "database.sqlite");
 
+const QUERY_TIMEOUT_MS = 5000;
+
+// The sqlite3 CLI stops reading a line at NUL, which would swallow the end marker.
+const quote = (value) =>
+  `'${String(value).replace(/\0/g, "").replace(/'/g, "''")}'`;
+
+const where = (conditions) =>
+  Object.entries(conditions)
+    .map(([k, v]) => `${k} = ${quote(v)}`)
+    .join(" AND ");
+
 class SQLiteORM {
-  constructor(dbPath = databasePath) {
+  constructor(dbPath = databasePath, { readOnly = false, pragmas = [] } = {}) {
     this.dbPath = dbPath;
-    this.running = false;
-    this.queue = [];
-    this.buffer = "";
+    this.readOnly = readOnly;
+    this.pragmas = pragmas;
     // Random per instance so stored text cannot contain the end-of-output marker.
     this.endMarker = `--END-${randomUUID()}--`;
 
@@ -18,34 +28,59 @@ class SQLiteORM {
       fs.closeSync(fs.openSync(this.dbPath, "w"));
     }
 
-    this.process = spawn("sqlite3", [this.dbPath], {
-      stdio: ["pipe", "pipe", "inherit"],
-    });
+    this.start();
+  }
 
-    this.process.stdout.on("data", (data) => {
-      this.buffer += data.toString();
+  start() {
+    const args = this.readOnly ? ["-readonly", this.dbPath] : [this.dbPath];
+    const child = spawn("sqlite3", args, { stdio: ["pipe", "pipe", "inherit"] });
+    this.process = child;
+    this.queue = [];
+    this.buffer = "";
+    this.running = true;
+
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (data) => {
+      if (child !== this.process) return;
+      this.buffer += data;
       let endIndex;
       while ((endIndex = this.buffer.indexOf(this.endMarker)) !== -1) {
         const output = this.buffer.slice(0, endIndex).trim();
         this.buffer = this.buffer.slice(endIndex + this.endMarker.length);
-        if (this.queue.length) {
-          const { resolve } = this.queue.shift();
-          resolve(output);
-        }
+        this.queue.shift()?.resolve(output);
       }
     });
 
-    this.process.on("exit", () => {
+    child.on("exit", () => {
+      if (child !== this.process) return;
       this.running = false;
+      this.fail(new Error("Process not running."));
     });
 
-    this.running = true;
+    for (const pragma of this.pragmas) this.query(pragma).catch(console.error);
+  }
+
+  fail(error) {
+    for (const { reject } of this.queue.splice(0)) reject(error);
+  }
+
+  // A query that never prints its end marker would block every later one.
+  restart() {
+    const stuck = this.process;
+    this.fail(new Error("Query timed out."));
+    this.start();
+    stuck.kill();
   }
 
   query(sql, mode = "list") {
     return new Promise((resolve, reject) => {
       if (!this.running) return reject(new Error("Process not running."));
-      this.queue.push({ resolve, reject });
+      const timer = setTimeout(() => this.restart(), QUERY_TIMEOUT_MS);
+      const settle = (done) => (value) => {
+        clearTimeout(timer);
+        done(value);
+      };
+      this.queue.push({ resolve: settle(resolve), reject: settle(reject) });
       this.process.stdin.write(`.mode ${mode}\n`);
       this.process.stdin.write(".separator |\n");
       this.process.stdin.write(sql.trim() + ";\n");
@@ -71,6 +106,7 @@ class SQLiteORM {
     await this.query(`CREATE TABLE IF NOT EXISTS ${tableName} (${cols})`);
   }
 
+  // Returns the new rowid, or NaN when the row was not written.
   async insertInto(tableName, row) {
     const keys = Object.keys(row);
     const values = keys
@@ -78,12 +114,11 @@ class SQLiteORM {
         const value = row[k];
         if (value === null || value === undefined) return "NULL";
         if (typeof value === "number") return value;
-        return `'${String(value).replace(/'/g, "''")}'`;
+        return quote(value);
       })
       .join(", ");
-    const columns = keys.join(", ");
     const result = await this.query(
-      `INSERT INTO ${tableName} (${columns}) VALUES (${values}); SELECT last_insert_rowid()`,
+      `INSERT INTO ${tableName} (${keys.join(", ")}) VALUES (${values}) RETURNING rowid`,
     );
     return parseInt(result, 10);
   }
@@ -93,29 +128,21 @@ class SQLiteORM {
   }
 
   async selectWhere(tableName, conditions) {
-    const whereClause = Object.entries(conditions)
-      .map(([k, v]) => `${k} = '${String(v).replace(/'/g, "''")}'`)
-      .join(" AND ");
-    return this.queryRows(`SELECT * FROM ${tableName} WHERE ${whereClause}`);
+    return this.queryRows(
+      `SELECT * FROM ${tableName} WHERE ${where(conditions)}`,
+    );
   }
 
   async deleteWhere(tableName, conditions) {
-    const whereClause = Object.entries(conditions)
-      .map(([k, v]) => `${k} = '${String(v).replace(/'/g, "''")}'`)
-      .join(" AND ");
-    await this.query(`DELETE FROM ${tableName} WHERE ${whereClause}`);
+    await this.query(`DELETE FROM ${tableName} WHERE ${where(conditions)}`);
   }
 
   async updateWhere(tableName, values, conditions) {
-    const quote = (v) => `'${String(v).replace(/'/g, "''")}'`;
     const setClause = Object.entries(values)
       .map(([k, v]) => `${k} = ${quote(v)}`)
       .join(", ");
-    const whereClause = Object.entries(conditions)
-      .map(([k, v]) => `${k} = ${quote(v)}`)
-      .join(" AND ");
     await this.query(
-      `UPDATE ${tableName} SET ${setClause} WHERE ${whereClause}`,
+      `UPDATE ${tableName} SET ${setClause} WHERE ${where(conditions)}`,
     );
   }
 

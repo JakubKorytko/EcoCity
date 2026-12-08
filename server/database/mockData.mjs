@@ -1,7 +1,7 @@
 import { generateRandomPolishGeoLocation } from "../api/helpers.mjs";
 import { hashPassword } from "@/server/database/password";
 
-const passwordToMock = "password123";
+export const DEMO_PASSWORD = "password123";
 
 const mockData = {
   roles: [
@@ -119,23 +119,23 @@ const mockData = {
     {
       id: 0,
       email: "test@user.com",
-      password: hashPassword(passwordToMock),
+      password: hashPassword(DEMO_PASSWORD),
     },
     {
       id: 1,
       email: "test2@user.com",
-      password: hashPassword(passwordToMock),
+      password: hashPassword(DEMO_PASSWORD),
     },
     {
       id: 2,
       email: "test3@user.com",
-      password: hashPassword(passwordToMock),
+      password: hashPassword(DEMO_PASSWORD),
       role: "admin", // Mocking an admin user
     },
     {
       id: 3,
       email: "test4@user.com",
-      password: hashPassword(passwordToMock),
+      password: hashPassword(DEMO_PASSWORD),
     },
   ],
   activeSessions: new Map(),

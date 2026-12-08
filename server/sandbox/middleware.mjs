@@ -1,10 +1,10 @@
-import db, { ready } from "../database/db.mjs";
+import db, { ready, template } from "../database/db.mjs";
 import { databasePath } from "../database/SQLiteORM.mjs";
 import config, { sandboxEnabled } from "./config.mjs";
 import { allow, clientIp } from "./rateLimit.mjs";
 import { createTenant, getTenant, TenantLimitError } from "./tenants.mjs";
 
-// Only these calls start a sandbox; everything else reads the shared template or an existing sandbox.
+// Only these API routes start a sandbox; everything else reads the template or an existing sandbox.
 const SANDBOX_STARTERS = new Set(["/api/login", "/api/register"]);
 
 const COOKIE = "demo";
@@ -24,7 +24,7 @@ function refuse(res, status, error) {
   res.end(JSON.stringify({ error }));
 }
 
-// Sets req.db to the visitor's sandbox, or to the shared read-only template when they have none yet.
+// Sets req.db to the visitor's sandbox, or to the read-only template when they have none yet.
 export default async function sandbox(req, res) {
   await ready;
 
@@ -33,8 +33,9 @@ export default async function sandbox(req, res) {
     return;
   }
 
-  const url = req.url.split("?")[0];
-  const isApi = url.startsWith("/api/");
+  // The framework routes on this normalized path, so the raw URL must not be matched here.
+  const { type, value: route } = req.pigDescription ?? {};
+  const isApi = type === "Api";
   const ip = clientIp(req);
 
   if (isApi && !allow(`api:${ip}`, config.apiPerMinute, 60 * 1000)) {
@@ -43,7 +44,7 @@ export default async function sandbox(req, res) {
 
   let tenant = getTenant(readCookie(req, COOKIE));
 
-  if (!tenant && req.method === "POST" && SANDBOX_STARTERS.has(url)) {
+  if (!tenant && req.method === "POST" && SANDBOX_STARTERS.has(route)) {
     if (!allow(`new:${ip}`, config.newTenantsPerHour, 60 * 60 * 1000)) {
       return refuse(res, 429, "Too many new demo accounts from this address.");
     }
@@ -64,5 +65,5 @@ export default async function sandbox(req, res) {
     );
   }
 
-  req.db = tenant ? tenant.db : db;
+  req.db = tenant ? tenant.db : template;
 }
