@@ -124,6 +124,7 @@
     }
   }
 
+  header > p[hidden],
   form[hidden] {
     display: none;
   }
@@ -205,11 +206,10 @@
       $element("code").textContent = result.recoveryCode;
       $element("h2").textContent = "Account created";
       $element("header > p").hidden = true;
-      $element(".continue").onclick = () => {
-        $H.user = result.user;
-        $H.isAuthenticated = true;
-        $navigate("/");
-      };
+      // The session cookie is already set, so the app is signed in however this page is left.
+      $H.user = result.user;
+      $H.isAuthenticated = true;
+      $element(".continue").onclick = () => $navigate("/");
     } catch {
       toast("error", "Sign up failed", "Could not reach the server.");
     } finally {
