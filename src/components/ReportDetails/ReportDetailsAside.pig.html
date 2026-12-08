@@ -2,25 +2,29 @@
   <aside>
     <section>
       <h4>Status Timeline</h4>
-      <div>
-        <img
-          src="/public/images/green_circle_icons/camera.svg"
-          alt="camera icon"
-        />
-        <section>
-          <p>Reported</p>
-          <p>Jan 15, 2025</p>
-        </section>
-      </div>
+      <ol></ol>
     </section>
     <section>
       <h4>Location</h4>
-      <div class="map">
-        <img src="/public/images/other_icons/location.svg" alt="placeholder" />
-      </div>
+      <figure class="map" hidden>
+        <iframe
+          title="Map of the report location"
+          sandbox="allow-scripts allow-same-origin allow-popups"
+          loading="lazy"
+        ></iframe>
+        <figcaption>
+          Map data &copy;
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener"
+            >OpenStreetMap contributors</a
+          >
+        </figcaption>
+      </figure>
       <div>
-        <p>River Park, North Section</p>
-        <p>Coordinates: 51.5074° N, 0.1278° W</p>
+        <p class="city"></p>
+        <p class="coordinates"></p>
       </div>
     </section>
   </aside>
@@ -28,19 +32,52 @@
 
 <script>
   const { data } = $attrs;
-  const { report } = data ?? {};
+  const { report, users = [] } = data ?? {};
 
   if (!report) throw out;
 
-  const [, date, city, coordinates] = $elements("p");
-  const { latitude, longitude } = report.geoLocation ?? {};
+  const entry = (title, time, by) => {
+    const item = document.createElement("li");
+    const name = document.createElement("p");
+    name.textContent = title;
+    const when = document.createElement("p");
+    const date = new Date(Number(time)).toLocaleDateString();
+    when.textContent = by ? `${date} by ${by}` : date;
+    item.append(name, when);
+    return item;
+  };
 
-  date.innerText = new Date(Number(report.createdAt)).toLocaleDateString();
-  city.innerText = report.geoLocation?.city || "Unknown location";
-  coordinates.innerText =
-    latitude && longitude
-      ? `Coordinates: ${Number(latitude).toFixed(4)} N, ${Number(longitude).toFixed(4)} E`
-      : "Coordinates unavailable";
+  $element("ol").replaceChildren(
+    entry("Reported", report.createdAt),
+    ...(report.history ?? []).map((change) =>
+      entry(
+        `Marked as ${change.status}`,
+        change.changedAt,
+        users.find((user) => user.id === change.changedBy)?.name,
+      ),
+    ),
+  );
+
+  const { city, latitude, longitude } = report.geoLocation ?? {};
+  const known = Boolean(latitude && longitude);
+
+  $element(".city").innerText = city || "Unknown location";
+  $element(".coordinates").innerText = known
+    ? `Coordinates: ${Number(latitude).toFixed(4)}, ${Number(longitude).toFixed(4)}`
+    : "This place was not found on the map.";
+
+  $element(".map").hidden = !known;
+  if (known) {
+    const lat = Number(latitude);
+    const lon = Number(longitude);
+    const box = [lon - 0.008, lat - 0.004, lon + 0.008, lat + 0.004]
+      .map((value) => value.toFixed(5))
+      .join(",");
+    const url = `https://www.openstreetmap.org/export/embed.html?bbox=${box}&layer=mapnik&marker=${lat},${lon}`;
+    const frame = $element("iframe");
+    // Assigning the same address again would reload the map.
+    if (frame.getAttribute("src") !== url) frame.setAttribute("src", url);
+  }
 </script>
 
 <style>
@@ -77,30 +114,29 @@
         flex-direction: column;
         gap: 10px;
 
-        div {
+        ol {
           display: flex;
-          flex-direction: row;
-          align-items: center;
-          gap: 10px;
-          margin-top: 10px;
+          flex-direction: column;
+          gap: 14px;
+          margin: 10px 0 0;
+          padding: 0;
+          list-style: none;
+        }
+
+        li {
+          padding-left: 14px;
+          border-left: 3px solid #1f6b4a;
 
           p:first-child {
             color: #1b2a22;
             font-size: 16px;
-            font-weight: 400;
             line-height: 24px;
           }
 
           p:last-child {
             color: #46554c;
             font-size: 14px;
-            font-weight: 400;
             line-height: 20px;
-          }
-
-          img {
-            width: 32px;
-            height: 32px;
           }
         }
       }
@@ -108,36 +144,39 @@
       & > section:last-of-type {
         display: flex;
         flex-direction: column;
-        gap: 25px;
+        gap: 16px;
 
         .map {
-          display: grid;
-          place-items: center;
-          height: 150px;
-          border-radius: 6px;
-          border: 1px solid #e4dfd0;
-          background:
-            url("/public/images/contours-light.svg") center / cover no-repeat,
-            #e9efe4;
+          margin: 0;
+
+          &[hidden] {
+            display: none;
+          }
+
+          iframe {
+            display: block;
+            width: 100%;
+            height: 220px;
+            border-radius: 6px;
+            border: 1px solid #e4dfd0;
+          }
+
+          figcaption {
+            margin-top: 4px;
+            color: #6f7b73;
+            font-size: 12px;
+          }
         }
 
-        .map img {
-          width: 34px;
-          height: 34px;
-          border-radius: 0;
-        }
-
-        p:first-child {
+        .city {
           color: #46554c;
           font-size: 16px;
-          font-weight: 400;
           line-height: 24px;
         }
 
-        p:last-child {
+        .coordinates {
           color: #46554c;
           font-size: 14px;
-          font-weight: 400;
           line-height: 20px;
         }
       }

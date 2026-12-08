@@ -59,16 +59,17 @@
   }
 
   const { latitude, longitude, city } = data?.geoLocation || {};
-  if (!latitude || !longitude) {
-    $element(
-      "main > section:first-of-type > div span:last-of-type",
-    ).textContent = "Location not available";
-  } else {
+  // The distance stays empty for places without coordinates.
+  const distance = $element(
+    "main > section:first-of-type > div > div > div:last-of-type",
+  );
+  distance.hidden = true;
+  if (latitude && longitude) {
     getDistanceToLocation(latitude, longitude).then((distanceKm) => {
       if (distanceKm === null) return;
-      $element(
-        "main > section:first-of-type > div > div > div:last-of-type span",
-      ).textContent = `${distanceKm.toFixed(2)} km away`;
+      distance.querySelector("span").textContent =
+        `${distanceKm.toFixed(2)} km away`;
+      distance.hidden = false;
     });
   }
 
@@ -93,6 +94,10 @@
 
   #edit {
     cursor: pointer;
+  }
+
+  [hidden] {
+    display: none !important;
   }
 
   :host {
@@ -197,6 +202,25 @@
           }
         }
       }
+    }
+  }
+  @media (max-width: 500px) {
+    :host main {
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+    }
+
+    :host main section:first-of-type > img {
+      width: 72px;
+      height: 56px;
+    }
+
+    :host main section:nth-of-type(2) {
+      width: 100%;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
     }
   }
 </style>

@@ -23,6 +23,9 @@ export const ready = (async () => {
   );
   const shift = Date.now() - 2 * HOUR - Number(newest);
   if (newest && shift > 6 * HOUR) {
+    await db.query(
+      `UPDATE statusHistory SET changedAt = changedAt + ${shift}`,
+    );
     await db.query(`UPDATE reports SET createdAt = createdAt + ${shift},
       updatedAt = CASE WHEN updatedAt IS NULL OR updatedAt = '' THEN updatedAt ELSE updatedAt + ${shift} END`);
     await db.query(`UPDATE comments SET createdAt = createdAt + ${shift},

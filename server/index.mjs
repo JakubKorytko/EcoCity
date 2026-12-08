@@ -16,7 +16,16 @@ const forbiddenRoutes = {
   logged: ["SignIn", "SignUp", "ForgotPassword"],
 };
 
+// The report page embeds an OpenStreetMap frame.
+const contentSecurityPolicy =
+  CONST.contentSecurityPolicy &&
+  `${CONST.contentSecurityPolicy}; frame-src https://www.openstreetmap.org`;
+
 server.middleware(async (req, res) => {
+  if (contentSecurityPolicy) {
+    res.setHeader("Content-Security-Policy", contentSecurityPolicy);
+  }
+
   await sandbox(req, res);
   if (res.writableEnded) return;
 

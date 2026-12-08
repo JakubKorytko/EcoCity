@@ -10,7 +10,13 @@
           <h4>Recent Reports</h4>
           <div>
             <input type="search" placeholder="Search reports..." />
-            <img src="/public/images/other_icons/filter.svg" />
+            <select aria-label="Status filter">
+              <option value="">Any Status</option>
+              <option>New</option>
+              <option>Pending</option>
+              <option>Resolved</option>
+              <option>Rejected</option>
+            </select>
           </div>
         </div>
         <DashboardReports />
@@ -25,6 +31,15 @@
 
 <style>
   @import "/public/styles/globals.css";
+
+  select {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fffdf8;
+    color: var(--ink);
+    font: inherit;
+  }
 
   :host {
     width: 100%;
@@ -97,6 +112,8 @@
 </style>
 
 <script>
+  import { filterReports, pageOf } from "/modules/helpers.pig";
+
   $H.observe("reports");
   $H.observe("user");
 
@@ -108,14 +125,35 @@
 
   if (!$H.reports) throw out;
 
-  const ownReports = $H.reports.filter(
-    (report) => report.authorId === $H.user?.id,
-  );
+  const search = $element("input[type='search']");
+  const status = $element("select");
+  const footer = $element("PaginationFooter");
 
-  $element("PaginationFooter").pass({
-    page: 1,
-    totalPages: Math.max(1, Math.ceil(ownReports.length / 10)),
-    totalReports: ownReports.length,
-    reportsPerPage: 10,
-  });
+  // pass() is applied only when this script runs, so handlers hand children their data directly.
+  const show = (child, view) => {
+    child.view = view;
+    child.renderView?.(view);
+  };
+
+  const render = (wanted) => {
+    const own = $H.reports.filter((report) => report.authorId === $H.user?.id);
+    const found = filterReports(own, {
+      query: search.value,
+      status: status.value,
+    }).sort((a, b) => b.createdAt - a.createdAt);
+    const { items, ...paging } = pageOf(found, wanted);
+
+    footer.dataset.page = paging.page;
+    show(footer, paging);
+    show($element("DashboardReports"), {
+      reports: items,
+      filtered: found.length !== own.length,
+    });
+  };
+
+  search.oninput = () => render(1);
+  status.onchange = () => render(1);
+  footer.onPageChange = render;
+
+  render(Number(footer.dataset.page) || 1);
 </script>

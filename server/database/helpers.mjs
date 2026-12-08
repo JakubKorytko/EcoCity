@@ -1,5 +1,4 @@
 import dbData from "./mockData.mjs";
-import { getCityNameFromCoords } from "../api/helpers.mjs";
 
 const tablesStructure = {
   roles: {
@@ -46,6 +45,16 @@ const tablesStructure = {
     "FOREIGN KEY(geoLocationId)": "REFERENCES geoLocations(id)",
   },
 
+  statusHistory: {
+    id: "INTEGER PRIMARY KEY",
+    reportId: "INTEGER",
+    status: "TEXT",
+    changedBy: "INTEGER",
+    changedAt: "INTEGER",
+    "FOREIGN KEY(reportId)": "REFERENCES reports(id)",
+    "FOREIGN KEY(changedBy)": "REFERENCES users(id)",
+  },
+
   activeSessions: {
     token: "TEXT PRIMARY KEY",
     userId: "INTEGER",
@@ -90,34 +99,14 @@ async function tableIsEmpty(db, tableName) {
   return parseInt(rows.split("\n")[0]) === 0;
 }
 
+// Only a fresh database is seeded, so rows deleted by users stay deleted.
 async function mockData(db) {
-  if (await tableIsEmpty(db, "geoLocations")) {
-    for (const location of dbData.geoLocations) {
-      if (!location.city) {
-        try {
-          location.city = await getCityNameFromCoords(
-            location.latitude,
-            location.longitude,
-          );
-        } catch (error) {
-          console.warn(
-            `Failed to get city name for location ${location.id}:`,
-            error,
-          );
-          location.city = "Unknown";
-        }
-      }
-      await db.insertInto("geoLocations", location);
-    }
-  }
+  if (!(await tableIsEmpty(db, "users"))) return;
 
-  const tablesToFill = Object.keys(tablesStructure);
-
-  for (const table of tablesToFill) {
-    if (await tableIsEmpty(db, table)) {
-      for (const item of dbData[table]) {
-        await db.insertInto(table, item);
-      }
+  // The declaration order of the tables satisfies their foreign keys.
+  for (const table of Object.keys(tablesStructure)) {
+    for (const item of dbData[table]) {
+      await db.insertInto(table, item);
     }
   }
 }

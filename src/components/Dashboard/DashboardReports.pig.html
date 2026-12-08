@@ -18,42 +18,33 @@
       >File your first report</NavLink
     >
   </div>
+  <p class="no-match" hidden>No reports match your search.</p>
 </content>
 
 <script>
-  $H.observe("reports");
   $H.observe("comments");
-  $H.observe("user");
 
-  if (!$H.reports || !$H.comments) throw out;
-
-  const reports = $H.reports.filter(
-    (report) => report.authorId === $H.user?.id,
-  );
-
-  const elements = [];
-
-  reports.forEach(function (report) {
-    const comments = $H.comments.filter(
-      (comment) => comment.reportId === report.id,
+  // The owner assigns view, then calls renderView for later changes.
+  $this.renderView = ({ reports, filtered }) => {
+    const elements = reports.map(
+      (report) => $`<DashboardReport ${{
+        data: {
+          ...report,
+          commentsCount: ($H.comments ?? []).filter(
+            (comment) => comment.reportId === report.id,
+          ).length,
+          date: Number(report.updatedAt || report.createdAt),
+        },
+      }} />`,
     );
 
-    const dateString = report.updatedAt || report.createdAt;
-    const date = new Date(Number(dateString));
+    $element("tbody").replaceChildren(...elements);
+    $element("table").hidden = elements.length === 0;
+    $element(".empty").hidden = elements.length > 0 || filtered;
+    $element(".no-match").hidden = elements.length > 0 || !filtered;
+  };
 
-    const reportEl = $`<DashboardReport ${{
-      data: {
-        ...report,
-        commentsCount: comments.length,
-        date: date.toLocaleDateString(),
-      },
-    }} />`;
-    elements.push(reportEl);
-  });
-
-  $element("tbody").replaceChildren(...elements);
-  $element("table").hidden = elements.length === 0;
-  $element(".empty").hidden = elements.length > 0;
+  if ($this.view && $H.comments) $this.renderView($this.view);
 </script>
 
 <style>
@@ -91,6 +82,16 @@
 
   button {
     margin-right: 5px;
+  }
+
+  .no-match {
+    padding: 24px;
+    color: #46554c;
+    text-align: center;
+  }
+
+  .no-match[hidden] {
+    display: none;
   }
 
   .empty {

@@ -4,11 +4,20 @@
     <section>
       <div>
         <input type="search" placeholder="Search reports..." />
-        <button class="button white-button">In this week</button>
-        <button class="button white-button">Any Status</button>
+        <button type="button" class="button white-button week" aria-pressed="false">
+          In this week
+        </button>
+        <select aria-label="Status filter">
+          <option value="">Any Status</option>
+          <option>New</option>
+          <option>Pending</option>
+          <option>Resolved</option>
+          <option>Rejected</option>
+        </select>
       </div>
       <section>
         <ReportsListComponent />
+        <p class="no-match" hidden>No reports match your search.</p>
       </section>
       <section>
         <PaginationFooter />
@@ -69,6 +78,29 @@
     }
   }
 
+  select {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fffdf8;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .week[aria-pressed="true"] {
+    background: #1f6b4a;
+    color: #fffdf8;
+  }
+
+  .no-match {
+    color: #46554c;
+    text-align: center;
+  }
+
+  .no-match[hidden] {
+    display: none;
+  }
+
   input[type="search"] {
     flex: unset;
     align-self: unset;
@@ -76,19 +108,56 @@
 </style>
 
 <script>
+  import {
+    filterReports,
+    pageOf,
+    getRecentReportsArray,
+  } from "/modules/helpers.pig";
+
   $H.observe("reports");
+  $H.observe("users");
 
   $element("PageHeader").pass({
     title: "Environmental Reports",
     subtitle: "Everything neighbours have reported, newest first.",
   });
 
-  if (!$H.reports) throw out;
+  if (!$H.reports || !$H.users) throw out;
 
-  $element("PaginationFooter").pass({
-    page: 1,
-    totalPages: Math.ceil($H.reports.length / 10),
-    totalReports: $H.reports.length,
-    reportsPerPage: 10,
-  });
+  const search = $element("input[type='search']");
+  const week = $element(".week");
+  const status = $element("select");
+  const footer = $element("PaginationFooter");
+
+  // pass() is applied only when this script runs, so handlers hand children their data directly.
+  const show = (child, view) => {
+    child.view = view;
+    child.renderView?.(view);
+  };
+
+  const render = (wanted) => {
+    const found = filterReports($H.reports, {
+      query: search.value,
+      status: status.value,
+      thisWeek: week.getAttribute("aria-pressed") === "true",
+    });
+    const newestFirst = getRecentReportsArray(found, $H.users, found.length);
+    const { items, ...paging } = pageOf(newestFirst, wanted);
+
+    footer.dataset.page = paging.page;
+    show(footer, paging);
+    show($element("ReportsListComponent"), { reports: items });
+    $element(".no-match").hidden = found.length > 0;
+  };
+
+  search.oninput = () => render(1);
+  status.onchange = () => render(1);
+  week.onclick = () => {
+    const pressed = week.getAttribute("aria-pressed") === "true";
+    week.setAttribute("aria-pressed", String(!pressed));
+    render(1);
+  };
+  footer.onPageChange = render;
+
+  render(Number(footer.dataset.page) || 1);
 </script>

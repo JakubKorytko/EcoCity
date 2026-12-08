@@ -1,16 +1,19 @@
 <content>
   <header>
     <div>
-      <h3>Illegal Dumping at River Park</h3>
+      <h3></h3>
       <section>
-        <span> Reported on Jan 15, 2025</span>
-        <span> By John Smith </span>
-        <span> Pending</span>
+        <span></span>
+        <span></span>
+        <span></span>
       </section>
     </div>
     <div>
-      <RenderIf condition="$didUserCreateReport">
+      <RenderIf condition="$canManage">
         <button class="button gray-button edit">Edit</button>
+        <button class="button gray-button delete">Delete</button>
+      </RenderIf>
+      <RenderIf condition="$isAdmin">
         <button class="button green-button update">Update Status</button>
       </RenderIf>
     </div>
@@ -18,42 +21,87 @@
 </content>
 
 <script>
-
   const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
 
   const { data } = $attrs;
-  const { report, user, comments } = data ?? {};
+  const { report, user } = data ?? {};
 
   $H.observe("user");
 
   if (!report || !user) throw out;
 
-  $B.didUserCreateReport =
-    $H.user && (report.authorId === $H.user.id || $H.user.role === "admin");
+  $B.isAdmin = $H.user?.role === "admin";
+  $B.canManage = $B.isAdmin || report.authorId === $H.user?.id;
 
-  $element("div>h3").innerText = report.title || "Report Title";
+  const toast = (type, title, message) =>
+    window.ecoCityToastManager.show({ type, title, message });
+
+  // Resolves to the parsed reply, or throws with the server's message.
+  const send = async (method, body) => {
+    const response = await $api("/reports", {
+      method,
+      body: JSON.stringify(body),
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+  };
+
+  $element("div>h3").innerText = report.title;
   $element("div>section>span:nth-child(1)").innerText =
     `Reported on ${new Date(Number(report.createdAt)).toLocaleDateString()}`;
   $element("div>section>span:nth-child(2)").innerText =
     `By ${user.name || "Unknown User"}`;
-  $element("div>section>span:nth-child(3)").innerText =
-    report.status || "Unknown Status";
+  $element("div>section>span:nth-child(3)").innerText = report.status;
   $element("div>section>span:nth-child(3)").className =
-    `badge badge-${report.status?.toLowerCase() || "badge"}`;
+    `badge badge-${report.status.toLowerCase()}`;
 
   const editButton = $element(".edit");
   if (editButton) {
     editButton.onclick = () => $navigate(`/report/add?id=${report.id}`);
   }
 
+  // The first click arms the button, the second one deletes.
+  const deleteButton = $element(".delete");
+  if (deleteButton) {
+    const disarm = () => {
+      delete deleteButton.dataset.armed;
+      deleteButton.textContent = "Delete";
+    };
+    deleteButton.onblur = disarm;
+    deleteButton.onclick = async () => {
+      if (!deleteButton.dataset.armed) {
+        deleteButton.dataset.armed = "true";
+        deleteButton.textContent = "Confirm delete";
+        deleteButton.focus();
+        return;
+      }
+      if (deleteButton.disabled) return;
+      deleteButton.disabled = true;
+
+      try {
+        await send("DELETE", { id: report.id });
+        toast("success", "Report deleted", "The report and its comments are gone.");
+        $navigate("/reports");
+        $H.reports = $H.reports.filter((other) => other.id !== report.id);
+        $H.comments = $H.comments.filter(
+          (comment) => comment.reportId !== report.id,
+        );
+      } catch (error) {
+        toast("error", "Report not deleted", error.message || "Try again.");
+        deleteButton.disabled = false;
+        disarm();
+      }
+    };
+  }
+
   const updateStatus = (event) => {
     const button = event.currentTarget;
     const select = document.createElement("select");
     select.className = "status-select";
-    select.innerHTML = STATUSES.map(
-      (status) =>
-        `<option${status === report.status ? " selected" : ""}>${status}</option>`,
-    ).join("");
+    select.setAttribute("aria-label", "New status");
+    select.append(...STATUSES.map((status) => new Option(status)));
+    select.value = report.status;
     button.replaceWith(select);
     select.focus();
 
@@ -69,30 +117,16 @@
     select.addEventListener("change", async () => {
       const status = select.value;
       try {
-        const response = await $api("/reports", {
-          method: "PATCH",
-          body: JSON.stringify({ id: report.id, status }),
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error);
-
-        report.status = status;
-        const badge = $element("div>section>span:nth-child(3)");
-        badge.innerText = status;
-        badge.className = `badge badge-${status.toLowerCase()}`;
-        window.ecoCityToastManager.show({
-          type: "success",
-          title: "Status updated",
-          message: `Report marked as ${status}.`,
-        });
+        const updated = await send("PATCH", { id: report.id, status });
+        close();
+        $H.reports = $H.reports.map((other) =>
+          other.id === updated.id ? updated : other,
+        );
+        toast("success", "Status updated", `Report marked as ${status}.`);
       } catch (error) {
-        window.ecoCityToastManager.show({
-          type: "error",
-          title: "Status not updated",
-          message: error.message || "Try again.",
-        });
+        close();
+        toast("error", "Status not updated", error.message || "Try again.");
       }
-      close();
     });
   };
 
@@ -148,6 +182,12 @@
         align-items: center;
         gap: 15px;
       }
+    }
+
+    > div:last-of-type {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;
     }
   }
 

@@ -3,17 +3,14 @@
 </content>
 
 <script>
-  import { getRecentReportsArray } from "/modules/helpers.pig";
+  // The owner assigns view, then calls renderView for later changes.
+  $this.renderView = ({ reports }) => {
+    $element("main").replaceChildren(
+      ...reports.map((report) => $`<SingleReport ${{ data: report }} />`),
+    );
+  };
 
-  $H.observe("reports");
-  $H.observe("users");
-
-  const recentReports = getRecentReportsArray($H.reports, $H.users, 5);
-
-  for (const report of recentReports) {
-    const reportEl = $`<SingleReport ${{ data: report }} />`;
-    $element("main").append(reportEl);
-  }
+  if ($this.view) $this.renderView($this.view);
 </script>
 
 <style>

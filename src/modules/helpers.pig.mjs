@@ -15,6 +15,37 @@ function getReportsCount(reports) {
   };
 }
 
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
+// Empty filters let every report through.
+function filterReports(reports, { query = "", status = "", thisWeek = false }) {
+  const needle = query.trim().toLowerCase();
+
+  return reports.filter(
+    (report) =>
+      (!status || report.status === status) &&
+      (!thisWeek || Date.now() - Number(report.createdAt) <= WEEK) &&
+      (!needle ||
+        [report.title, report.description, report.geoLocation?.city].some(
+          (value) => value?.toLowerCase().includes(needle),
+        )),
+  );
+}
+
+// The slice for a page, clamped to the pages that exist.
+function pageOf(list, wanted, size = 10) {
+  const totalPages = Math.max(1, Math.ceil(list.length / size));
+  const page = Math.min(Math.max(1, wanted), totalPages);
+
+  return {
+    items: list.slice((page - 1) * size, page * size),
+    page,
+    totalPages,
+    totalReports: list.length,
+    reportsPerPage: size,
+  };
+}
+
 function notImplemented(actionName) {
   window.ecoCityToastManager.show({
     type: "info",
@@ -79,6 +110,8 @@ function transition(callback) {
 export {
   sleep,
   getUrlParams,
+  filterReports,
+  pageOf,
   getReportsCount,
   getTimeDifference,
   getRecentReportsArray,

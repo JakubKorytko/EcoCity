@@ -11,6 +11,8 @@
   @import "/public/styles/globals.css";
 
   :host {
+    flex-wrap: wrap;
+    gap: 12px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -32,24 +34,34 @@
 </style>
 
 <script>
-  const { page, totalPages, totalReports, reportsPerPage } = $attrs;
+  // The owner assigns view and onPageChange, then calls renderView for later changes.
+  $this.renderView = ({ page, totalPages, totalReports, reportsPerPage }) => {
+    const first = totalReports ? (page - 1) * reportsPerPage + 1 : 0;
+    const last = Math.min(page * reportsPerPage, totalReports);
 
-  $element("p > span:first-of-type").textContent = String(
-    Math.min(reportsPerPage, totalReports),
-  );
+    $element("p > span:first-of-type").textContent =
+      first === last ? String(last) : `${first}-${last}`;
+    $element("p > span:last-of-type").textContent = totalReports;
 
-  const section = $element(".pagination-controls > section");
-  section.replaceChildren();
+    const go = (number) => $this.onPageChange?.(number);
 
-  for (let number = 1; number <= totalPages; number++) {
-    const pageButton = document.createElement("button");
-    pageButton.textContent = number;
-    pageButton.className = `page-button button ${number === page ? "green-button" : "transparent-button"}`;
-    pageButton.disabled = number === page;
-    section.appendChild(pageButton);
-  }
+    const buttons = [];
+    for (let number = 1; number <= totalPages; number++) {
+      const pageButton = document.createElement("button");
+      pageButton.type = "button";
+      pageButton.textContent = number;
+      pageButton.className = `page-button button ${number === page ? "green-button" : "transparent-button"}`;
+      pageButton.disabled = number === page;
+      pageButton.onclick = () => go(number);
+      buttons.push(pageButton);
+    }
+    $element(".pagination-controls > section").replaceChildren(...buttons);
 
-  $element("p > span:last-of-type").textContent = totalReports;
-  $element(".prev").disabled = page <= 1;
-  $element(".next").disabled = page >= totalPages;
+    $element(".prev").disabled = page <= 1;
+    $element(".prev").onclick = () => go(page - 1);
+    $element(".next").disabled = page >= totalPages;
+    $element(".next").onclick = () => go(page + 1);
+  };
+
+  if ($this.view) $this.renderView($this.view);
 </script>

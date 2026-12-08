@@ -150,7 +150,7 @@ class SQLiteORM {
   // Returns false when no row was changed.
   async updateWhere(tableName, values, conditions) {
     const setClause = Object.entries(values)
-      .map(([k, v]) => `${k} = ${quote(v)}`)
+      .map(([k, v]) => `${k} = ${v === null ? "NULL" : quote(v)}`)
       .join(", ");
     const changed = await this.query(
       `UPDATE ${tableName} SET ${setClause} WHERE ${where(conditions)} RETURNING rowid`,

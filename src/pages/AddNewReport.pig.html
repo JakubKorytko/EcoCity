@@ -199,8 +199,9 @@
       }
 
       if (editing) {
-        Object.assign(editing, result);
-        editing.geoLocation.city = $element("#location").value.trim();
+        $H.reports = $H.reports.map((report) =>
+          report.id === result.id ? result : report,
+        );
         toast("success", "Report updated", "Your changes are saved.");
         return $navigate(`/report?id=${editing.id}`);
       }

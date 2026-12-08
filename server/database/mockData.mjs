@@ -1,4 +1,3 @@
-import { generateRandomPolishGeoLocation } from "../api/helpers.mjs";
 import { hashPassword } from "@/server/database/password";
 
 export const DEMO_PASSWORD = "password123";
@@ -22,26 +21,15 @@ const mockData = {
     },
   ],
   geoLocations: [
-    {
-      id: 0,
-      ...generateRandomPolishGeoLocation(),
-      city: null,
-    },
-    {
-      id: 1,
-      ...generateRandomPolishGeoLocation(),
-      city: null,
-    },
+    { id: 0, latitude: 50.0614, longitude: 19.9372, city: "Planty, Krakow" },
+    { id: 1, latitude: 50.072, longitude: 20.0372, city: "Nowa Huta, Krakow" },
     {
       id: 2,
-      ...generateRandomPolishGeoLocation(),
-      city: null,
+      latitude: 52.2417,
+      longitude: 21.0305,
+      city: "Vistula Boulevards, Warsaw",
     },
-    {
-      id: 3,
-      ...generateRandomPolishGeoLocation(),
-      city: null,
-    },
+    { id: 3, latitude: 50.0603, longitude: 19.9003, city: "Rudawa, Krakow" },
   ],
   userDetails: [
     {
@@ -138,7 +126,30 @@ const mockData = {
       password: hashPassword(DEMO_PASSWORD),
     },
   ],
-  activeSessions: new Map(),
+  statusHistory: [
+    {
+      id: 1,
+      reportId: 0,
+      status: "Pending",
+      changedBy: 2,
+      changedAt: Date.now() - 1000 * 60 * 60 * 36,
+    },
+    {
+      id: 2,
+      reportId: 0,
+      status: "Resolved",
+      changedBy: 2,
+      changedAt: Date.now() - 1000 * 60 * 60 * 25,
+    },
+    {
+      id: 3,
+      reportId: 2,
+      status: "Pending",
+      changedBy: 2,
+      changedAt: Date.now() - 1000 * 60 * 60 * 2,
+    },
+  ],
+  activeSessions: [],
   comments: [
     {
       id: 1,
