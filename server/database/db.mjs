@@ -17,10 +17,11 @@ export const ready = (async () => {
   if (sandboxEnabled) await db.query("DELETE FROM activeSessions");
 
   // Seed dates are relative to the first run; shift them so the newest report always looks recent.
-  const [{ newest }] = await db.queryRows(
+  const [row] = await db.queryRows(
     `SELECT MAX(CAST(createdAt AS INTEGER), CAST(COALESCE(NULLIF(updatedAt, ''), 0) AS INTEGER)) AS newest
       FROM reports ORDER BY newest DESC LIMIT 1`,
   );
+  const newest = row?.newest;
   const shift = Date.now() - 2 * HOUR - Number(newest);
   if (newest && shift > 6 * HOUR) {
     await db.query(
