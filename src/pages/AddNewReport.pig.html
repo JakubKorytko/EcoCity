@@ -1,59 +1,84 @@
 <content>
   <PageHeader />
   <main>
-    <section>
-      <div>
-        <form id="form">
-          <div>
-            <label for="title">Report Title *</label>
-            <input
-              type="text"
-              id="title"
-              name="title"
-              required
-              placeholder="Enter a clear title for your report"
-            />
-          </div>
-          <div>
-            <label for="location">Location *</label>
+    <div class="card">
+      <form id="form">
+        <div>
+          <label for="title">Report Title *</label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            maxlength="100"
+            required
+            placeholder="Enter a clear title for your report"
+          />
+        </div>
+        <div>
+          <label for="location">Location *</label>
+          <div class="with-icon">
+            <img src="/public/images/other_icons/location.svg" alt="" />
             <input
               type="text"
               id="location"
               name="location"
+              maxlength="100"
               required
-              placeholder="Enter location"
+              placeholder="Street, district or place and city"
             />
           </div>
-          <div>
-            <label for="photo">Photo (optional)</label>
-            <input
-              type="file"
-              id="photo"
-              accept="image/jpeg,image/png,image/webp"
-            />
-            <label class="remove-photo" hidden>
-              <input type="checkbox" id="remove-photo" /> Remove the current photo
-            </label>
-          </div>
-          <div>
-            <label for="description">Description *</label>
-            <textarea
-              id="description"
-              rows="5"
-              name="description"
-              required
-              placeholder="Provide detailed description of the environmental issue"
-            ></textarea>
-          </div>
-        </form>
-        <div>
-          <button class="button green-button" type="submit" form="form">
-            Submit Report
-          </button>
-          <button class="button empty-green-button cancel">Cancel</button>
         </div>
+        <div>
+          <label for="description">Description *</label>
+          <textarea
+            id="description"
+            rows="9"
+            name="description"
+            maxlength="2000"
+            required
+            placeholder="Provide detailed description of the environmental issue"
+          ></textarea>
+          <span class="counter"></span>
+        </div>
+      </form>
+
+      <aside>
+        <span class="heading">Photo (optional)</span>
+        <label class="dropzone" for="photo">
+          <input
+            type="file"
+            id="photo"
+            accept="image/jpeg,image/png,image/webp"
+          />
+          <img class="preview" alt="Chosen photo" hidden />
+          <span class="prompt">
+            <img src="/public/images/other_icons/upload.svg" alt="" />
+            <strong>Drop a photo here</strong>
+            <span>or click to browse</span>
+            <small>JPEG, PNG or WebP</small>
+          </span>
+        </label>
+        <button type="button" class="button gray-button remove" hidden>
+          Remove photo
+        </button>
+
+        <div class="tips">
+          <span class="heading">What makes a good report</span>
+          <ul>
+            <li>The exact place, so it can be found on the map</li>
+            <li>What you saw and since when</li>
+            <li>A photo that shows the scale of the problem</li>
+          </ul>
+        </div>
+      </aside>
+
+      <div class="actions">
+        <button class="button empty-green-button cancel">Cancel</button>
+        <button class="button green-button" type="submit" form="form">
+          Submit Report
+        </button>
       </div>
-    </section>
+    </div>
   </main>
   <PageFooter />
 </content>
@@ -61,85 +86,213 @@
 <style>
   @import "/public/styles/globals.css";
 
-  input[type="text"],
-  input[type="file"] {
-    width: 100%;
-  }
-
-  .remove-photo[hidden] {
-    display: none;
-  }
-
   :host {
     width: 100%;
     min-height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+  }
 
+  main {
+    display: flex;
+    justify-content: center;
+    padding: 50px 0;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas:
+      "fields side"
+      "actions side";
+    grid-template-rows: auto 1fr;
+    gap: 24px 40px;
+    width: var(--container);
+    padding: 32px;
+    border-radius: 8px;
+    border: 1px solid #e4dfd0;
+    background: #fffdf8;
+  }
+
+  form,
+  form > div,
+  aside,
+  .tips {
+    display: flex;
+    flex-direction: column;
+  }
+
+  form {
+    grid-area: fields;
+    gap: 16px;
+  }
+
+  form > div,
+  aside,
+  .tips {
+    gap: 8px;
+  }
+
+  label,
+  .heading {
+    color: #46554c;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  input[type="text"],
+  textarea {
+    width: 100%;
+    padding: 8px 12px;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .with-icon {
+    position: relative;
+
+    img {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translateY(-50%);
+    }
+
+    input {
+      padding-left: 34px;
+    }
+  }
+
+  .counter {
+    align-self: flex-end;
+    color: #6f7b73;
+    font-size: 12px;
+  }
+
+  aside {
+    grid-area: side;
+  }
+
+  .dropzone {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 2px dashed #cfc8b4;
+    border-radius: 8px;
+    background: #fbf9f2;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+
+    &:hover,
+    &.over,
+    &:focus-within {
+      border-color: var(--Primary_color);
+      background: #eef3e8;
+    }
+
+    input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+  }
+
+  .preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+
+    img {
+      width: 32px;
+      height: 32px;
+      margin-bottom: 8px;
+      opacity: 0.6;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    small {
+      color: #6f7b73;
+      font-size: 12px;
+    }
+  }
+
+  .preview[hidden],
+  .prompt[hidden],
+  .remove[hidden] {
+    display: none;
+  }
+
+  .remove {
+    align-self: flex-start;
+  }
+
+  .tips {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #46554c;
+      font-size: 14px;
+      line-height: 22px;
+    }
+  }
+
+  .actions {
+    grid-area: actions;
+    align-self: start;
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+
+    button {
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 800px) {
     main {
-      display: flex;
-      width: 100%;
-      justify-content: center;
-      align-items: center;
-      flex-shrink: 0;
-      padding: 50px 0;
+      padding: 24px 0;
+    }
 
-      section {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        width: var(--container);
+    .card {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "fields"
+        "side"
+        "actions";
+      grid-template-rows: auto;
+      padding: 20px;
+    }
 
-        > p {
-          color: #46554c;
-          font-size: 16px;
-          font-weight: 400;
-          line-height: 24px;
-        }
-
-        > div {
-          margin-top: 20px;
-          padding: 32px;
-          border-radius: 8px;
-          background: #fffdf8;
-          display: flex;
-          flex-direction: column;
-          border: 1px solid #e4dfd0;
-          gap: 32px;
-
-          > div {
-            display: flex;
-            flex-direction: row;
-            gap: 16px;
-          }
-
-          > div:last-of-type {
-            display: flex;
-            flex-direction: row-reverse;
-            align-items: flex-start;
-          }
-
-          > form {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-
-            label {
-              color: #46554c;
-              font-size: 14px;
-              font-weight: 500;
-              line-height: 20px;
-            }
-
-            > div {
-              display: flex;
-              flex-direction: column;
-              gap: 8px;
-            }
-          }
-        }
-      }
+    .tips {
+      display: none;
     }
   }
 </style>
@@ -180,7 +333,13 @@
   $element("button.cancel").onclick = () =>
     $navigate(editing ? `/report?id=${editing.id}` : "/");
 
-  $element("textarea").value = "";
+  const description = $element("#description");
+  const count = () => {
+    $element(".counter").textContent =
+      `${description.value.length}/${description.maxLength}`;
+  };
+  description.value = "";
+  description.oninput = count;
 
   $element("PageHeader").pass(
     editing
@@ -195,29 +354,92 @@
     $element("button[type='submit']").textContent = "Save Changes";
     $element("#title").value = editing.title;
     $element("#location").value = editing.geoLocation?.city ?? "";
-    $element("#description").value = editing.description;
-    $element(".remove-photo").hidden =
-      !editing.image?.startsWith("/api/photos");
+    description.value = editing.description;
   }
+  count();
+
+  // The choice lives on the drop zone, so it survives the script running again.
+  const zone = $element(".dropzone");
+  const input = $element("#photo");
+  const current =
+    editing?.image && !editing.image.endsWith("/placeholder.png")
+      ? editing.image
+      : null;
+
+  const showPhoto = (source) => {
+    const preview = $element(".preview");
+    if (source) preview.src = source;
+    preview.hidden = !source;
+    $element(".prompt").hidden = Boolean(source);
+    $element(".remove").hidden = !source;
+  };
+
+  const asDataUrl = (blob) =>
+    new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.readAsDataURL(blob);
+    });
+
+  const choose = async (file) => {
+    if (!file) return;
+    const shrunk = shrinkPhoto(file);
+    zone.pending = shrunk;
+    try {
+      const source = await asDataUrl(await shrunk);
+      // A later choice or removal wins over a slow earlier one.
+      if (zone.pending !== shrunk) return;
+      delete zone.dataset.removed;
+      zone.dataset.source = source;
+      showPhoto(source);
+    } catch {
+      if (zone.pending !== shrunk) return;
+      zone.pending = null;
+      delete zone.dataset.source;
+      showPhoto(zone.dataset.removed ? null : current);
+      toast("error", "Photo not added", "That file is not a picture.");
+    }
+  };
+
+  input.onchange = () => {
+    choose(input.files[0]);
+    // Choosing the same file again has to count as a change.
+    input.value = "";
+  };
+
+  zone.ondragover = (event) => {
+    event.preventDefault();
+    zone.classList.add("over");
+  };
+  zone.ondragleave = () => zone.classList.remove("over");
+  zone.ondrop = (event) => {
+    event.preventDefault();
+    zone.classList.remove("over");
+    choose(event.dataTransfer.files[0]);
+  };
+
+  // A photo dropped next to the zone must not replace the page with the file.
+  const card = $element(".card");
+  card.ondragover = (event) => event.preventDefault();
+  card.ondrop = (event) => event.preventDefault();
+
+  $element(".remove").onclick = () => {
+    zone.pending = null;
+    delete zone.dataset.source;
+    if (current) zone.dataset.removed = "true";
+    showPhoto(null);
+  };
+
+  showPhoto(zone.dataset.source ?? (zone.dataset.removed ? null : current));
 
   // Resolves to the server's message when the photo change fails, otherwise to null.
   const changePhoto = async (reportId) => {
-    const file = $element("#photo").files[0];
-    const remove = $element("#remove-photo").checked;
-    if (!file && !remove) return null;
-
-    let body;
-    if (file) {
-      try {
-        body = await shrinkPhoto(file);
-      } catch {
-        return "That file is not a picture the browser can read.";
-      }
-    }
+    const chosen = zone.pending;
+    if (!chosen && !zone.dataset.removed) return null;
 
     const response = await $api(`/photos?reportId=${reportId}`, {
-      method: file ? "POST" : "DELETE",
-      body,
+      method: chosen ? "POST" : "DELETE",
+      body: chosen ? await chosen : undefined,
     });
     return response.ok ? null : ((await response.json()).error ?? "Try again.");
   };
