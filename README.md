@@ -72,7 +72,7 @@ In production (`--prod`) the app can be left open to the public without moderati
 - The seeded database is a template. A visitor gets their own copy only when they log in or register, tracked by the `demo` cookie.
 - Nothing a visitor writes is visible to anyone else.
 - A sandbox is deleted after an hour without requests, or after three hours at most.
-- When all sandboxes are taken, logging in or registering returns `503` and the rest of the app stays read-only.
+- When all sandboxes are taken, or one address holds its limit, the least recently used one is dropped to make room.
 - Requests and new sandboxes are rate limited per IP, and each sandbox database has a size cap (`507` when full).
 
 Settings are environment variables, defaults in [`server/sandbox/config.mjs`](server/sandbox/config.mjs):
@@ -86,13 +86,15 @@ Settings are environment variables, defaults in [`server/sandbox/config.mjs`](se
 | `DEMO_TENANT_MAX_PAGES` | `256` | Database size cap in 4 KiB pages |
 | `DEMO_API_PER_MINUTE` | `120` | API requests per IP per minute |
 | `DEMO_NEW_TENANTS_PER_HOUR` | `5` | New sandboxes per IP per hour |
-| `DEMO_TENANTS_PER_IP` | 3 | Live sandboxes one address can hold |
+| `DEMO_TENANTS_PER_IP` | 3 | Live sandboxes one address (IPv6: one `/64`) can hold |
 | `DEMO_LOGINS_PER_IP` | `30` | Sign-in attempts per IP per 5 minutes |
 | `DEMO_LOGINS_PER_ACCOUNT` | `10` | Sign-in attempts per account per 5 minutes |
 | `DEMO_REGISTRATIONS_PER_HOUR` | `10` | New accounts per IP per hour |
 | `DEMO_PHOTOS_PER_TENANT` | `5` | Uploaded photos one sandbox can hold |
 | `DEMO_REAPER_MS` | `60000` | How often expired sandboxes are removed |
 | `DEMO_TRUST_PROXY` | off | Set to `1` behind a reverse proxy: the client IP is the last `X-Forwarded-For` entry, and `X-Forwarded-Proto: https` marks cookies `Secure` |
+
+The compose file publishes the port on `127.0.0.1` only. With `DEMO_TRUST_PROXY=1` the app must not be reachable except through the proxy, which has to set `X-Forwarded-For`.
 
 Behind a reverse proxy, forward the original host (nginx: `proxy_set_header Host $http_host;`), otherwise API writes are refused as cross-origin.
 
@@ -109,7 +111,7 @@ Development mode reloads modules on every request, so sandboxes would not surviv
 ## Photos and location
 
 - One photo per report: JPEG, PNG or WebP, up to 2 MB. The browser shrinks it before sending and the server decides the type from the bytes and strips metadata.
-- Photos are stored with the visitor's sandbox and deleted with it. Without sandboxes they go to `server/database/photos/`; keep it with the database file.
+- Photos are stored with the visitor's sandbox and deleted with it. Without sandboxes they go to `server/database/photos/`; keep it with the database file. The compose file mounts no volume, so add one if that data has to survive the container.
 - The location text of a report is sent to [Nominatim](https://nominatim.openstreetmap.org/) to find coordinates, and the report page loads a map from openstreetmap.org. A place that is not found has no map and no distance.
 
 ## Project Structure

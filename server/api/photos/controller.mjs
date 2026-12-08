@@ -18,16 +18,25 @@ import {
 } from "@/server/photos/store";
 
 const PLACEHOLDER = "/public/images/reports/placeholder.png";
+const UPLOAD_TIMEOUT_MS = 30 * 1000;
+
+// Each sandbox, or each user of the shared database, buffers one upload at a time.
+const uploading = new Set();
 
 const query = (req) => new URLSearchParams(req.url.split("?")[1]);
 
-// The whole body, or null once it grows past the limit.
+// The whole body, or null once it grows past the limit. A body that stalls drops the connection.
 async function readBody(req) {
   const chunks = [];
   let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size <= MAX_PHOTO_BYTES) chunks.push(chunk);
+  const deadline = setTimeout(() => req.destroy(), UPLOAD_TIMEOUT_MS);
+  try {
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size <= MAX_PHOTO_BYTES) chunks.push(chunk);
+    }
+  } finally {
+    clearTimeout(deadline);
   }
   return size > MAX_PHOTO_BYTES ? null : Buffer.concat(chunks);
 }
@@ -57,7 +66,18 @@ async function uploadPhoto(req, res) {
   const access = await authorize(req, res, query(req).get("reportId"));
   if (!access) return;
 
-  const body = await readBody(req);
+  const uploader = sandboxEnabled ? req.db : access.session.userId;
+  if (uploading.has(uploader)) {
+    return reply(res, 429, { error: "Another photo is still uploading." });
+  }
+  uploading.add(uploader);
+
+  let body;
+  try {
+    body = await readBody(req);
+  } finally {
+    uploading.delete(uploader);
+  }
   if (!body) return reply(res, 413, { error: "The photo is over 2 MB." });
 
   const picture = cleanImage(body);

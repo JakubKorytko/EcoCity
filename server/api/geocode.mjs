@@ -6,8 +6,11 @@ const TIMEOUT_MS = 4000;
 // The Nominatim usage policy allows at most one request per second.
 const INTERVAL_MS = 1100;
 const MAX_WAITING = 5;
+// One caller cannot take every place in the queue.
+const MAX_WAITING_PER_CALLER = 2;
 
 const cache = new Map();
+const callers = new Map();
 let waiting = 0;
 let turn = Promise.resolve();
 
@@ -28,12 +31,14 @@ async function lookUp(query) {
 }
 
 // Coordinates of a place name, or null when it is unknown or the service cannot be asked.
-export default async function geocode(place) {
+export default async function geocode(place, caller) {
   const key = place.toLowerCase().replace(/\s+/g, " ");
   if (cache.has(key)) return cache.get(key);
-  if (waiting >= MAX_WAITING) return null;
+  const own = callers.get(caller) ?? 0;
+  if (waiting >= MAX_WAITING || own >= MAX_WAITING_PER_CALLER) return null;
 
   waiting++;
+  callers.set(caller, own + 1);
   const result = turn.then(() => lookUp(key));
   turn = result
     .catch(() => {})
@@ -49,5 +54,8 @@ export default async function geocode(place) {
     return null;
   } finally {
     waiting--;
+    const left = callers.get(caller) - 1;
+    if (left) callers.set(caller, left);
+    else callers.delete(caller);
   }
 }

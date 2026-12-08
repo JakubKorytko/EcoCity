@@ -37,10 +37,11 @@ const full = (res) => reply(res, 507, { error: "This demo sandbox is full." });
 const GEOCODES_PER_MINUTE = 10;
 
 async function coordinatesOf(req, place) {
+  const ip = clientIp(req);
   const allowed =
     !sandboxEnabled ||
-    allow(`geocode:${clientIp(req)}`, GEOCODES_PER_MINUTE, 60 * 1000);
-  const found = allowed ? await geocode(place) : null;
+    allow(`geocode:${ip}`, GEOCODES_PER_MINUTE, 60 * 1000);
+  const found = allowed ? await geocode(place, ip) : null;
   return found ?? { latitude: null, longitude: null };
 }
 

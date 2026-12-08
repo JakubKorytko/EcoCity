@@ -8,8 +8,6 @@ import config from "./config.mjs";
 const tenantsDir = path.join(os.tmpdir(), "ecocity-tenants");
 const tenants = new Map();
 
-export class TenantLimitError extends Error {}
-
 export function getTenant(id) {
   const tenant = tenants.get(id);
   if (!tenant) return null;
@@ -17,12 +15,17 @@ export function getTenant(id) {
   return tenant;
 }
 
+// Frees a slot for a newcomer by dropping the least recently used of the given sandboxes.
+function evictOldest(candidates) {
+  const [oldest] = candidates.sort((a, b) => a.lastUsed - b.lastUsed);
+  if (oldest) destroyTenant(oldest).catch(console.error);
+}
+
 // Copies the seeded template into a private database with its own sqlite3 process.
 export async function createTenant(templatePath, ip) {
-  const ownedByIp = [...tenants.values()].filter((t) => t.ip === ip).length;
-  if (tenants.size >= config.maxTenants || ownedByIp >= config.tenantsPerIp) {
-    throw new TenantLimitError("All demo sandboxes are in use.");
-  }
+  const ownedByIp = [...tenants.values()].filter((t) => t.ip === ip);
+  if (ownedByIp.length >= config.tenantsPerIp) evictOldest(ownedByIp);
+  if (tenants.size >= config.maxTenants) evictOldest([...tenants.values()]);
 
   const id = randomBytes(16).toString("hex");
   const file = path.join(tenantsDir, `${id}.sqlite`);

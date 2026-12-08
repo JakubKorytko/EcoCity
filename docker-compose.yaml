@@ -4,6 +4,5 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "2137:2137"
-    volumes:
-      - ./server/database:/app/server/database
+      # Reached only from this machine, where the reverse proxy runs.
+      - "127.0.0.1:2137:2137"

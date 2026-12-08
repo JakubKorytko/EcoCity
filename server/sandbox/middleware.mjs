@@ -4,7 +4,7 @@ import config, { sandboxEnabled } from "./config.mjs";
 import { MAX_BODY_BYTES, readCookie } from "../api/helpers.mjs";
 import { isSecure } from "../api/auth.mjs";
 import { allow, clientIp } from "./rateLimit.mjs";
-import { createTenant, getTenant, TenantLimitError } from "./tenants.mjs";
+import { createTenant, getTenant } from "./tenants.mjs";
 import { MAX_PHOTO_BYTES, sharedPhotosDir } from "../photos/store.mjs";
 
 // Only these API routes start a sandbox; everything else reads the template or an existing sandbox.
@@ -57,14 +57,7 @@ export default async function sandbox(req, res) {
       return refuse(res, 429, "Too many new demo accounts from this address.");
     }
 
-    try {
-      tenant = await createTenant(databasePath, ip);
-    } catch (error) {
-      if (error instanceof TenantLimitError) {
-        return refuse(res, 503, "The demo is busy. Try again in a few minutes.");
-      }
-      throw error;
-    }
+    tenant = await createTenant(databasePath, ip);
 
     const maxAge = Math.floor(config.tenantMaxAgeMs / 1000);
     res.setHeader(
