@@ -8,11 +8,12 @@ and engage with the community through comments and discussions.
 
 ## Features
 
-- **User Authentication**: Registration, login and token-based sessions
-- **Environmental Reporting**: Submit reports with a title, location and description
-- **Interactive Dashboard**: View, edit and update the status of your reports
+- **Accounts**: Registration, sign in with a cookie session, "Remember me", and password reset without email (see [Accounts](#accounts))
+- **Environmental Reporting**: Submit reports with a title, location, description and an optional photo; edit or delete your own
+- **Search and filters**: Search, status and "this week" filters, ten reports per page
+- **Administration**: An admin can change the status of any report, with the history shown on the report page
 - **Community Engagement**: Comment on reports and collaborate on solutions
-- **Geolocation**: City names for seeded reports are resolved through Nominatim
+- **Geolocation**: The location text is looked up in OpenStreetMap Nominatim and shown on an embedded map
 - **Demo sandboxes**: In production every visitor gets a private, short-lived copy of the data (see [Demo mode](#demo-mode))
 
 ## Installation
@@ -86,13 +87,30 @@ Settings are environment variables, defaults in [`server/sandbox/config.mjs`](se
 | `DEMO_API_PER_MINUTE` | `120` | API requests per IP per minute |
 | `DEMO_NEW_TENANTS_PER_HOUR` | `5` | New sandboxes per IP per hour |
 | `DEMO_TENANTS_PER_IP` | 3 | Live sandboxes one address can hold |
-| `DEMO_TRUST_PROXY` | off | Set to `1` behind a reverse proxy to read the client IP from `X-Forwarded-For` |
+| `DEMO_LOGINS_PER_IP` | `30` | Sign-in attempts per IP per 5 minutes |
+| `DEMO_LOGINS_PER_ACCOUNT` | `10` | Sign-in attempts per account per 5 minutes |
+| `DEMO_REGISTRATIONS_PER_HOUR` | `10` | New accounts per IP per hour |
+| `DEMO_PHOTOS_PER_TENANT` | `5` | Uploaded photos one sandbox can hold |
+| `DEMO_REAPER_MS` | `60000` | How often expired sandboxes are removed |
+| `DEMO_TRUST_PROXY` | off | Set to `1` behind a reverse proxy: the client IP is the last `X-Forwarded-For` entry, and `X-Forwarded-Proto: https` marks cookies `Secure` |
 
 Behind a reverse proxy, forward the original host (nginx: `proxy_set_header Host $http_host;`), otherwise API writes are refused as cross-origin.
 
 With sandboxes on, the seeded accounts use the demo password from `server/database/mockData.mjs`. A production server with `DEMO_SANDBOX=0` gives them random passwords at startup.
 
 Development mode reloads modules on every request, so sandboxes would not survive there. It uses the single shared database instead.
+
+## Accounts
+
+- A new account gets a recovery code, shown once. "Forgot password?" asks for it and issues a new one.
+- The seeded demo accounts reset their password through two security questions instead.
+- With sandboxes on, the sign-in page offers "Continue as resident" and "Continue as admin".
+
+## Photos and location
+
+- One photo per report: JPEG, PNG or WebP, up to 2 MB. The browser shrinks it before sending and the server decides the type from the bytes and strips metadata.
+- Photos are stored with the visitor's sandbox and deleted with it. Without sandboxes they go to `server/database/photos/`; keep it with the database file.
+- The location text of a report is sent to [Nominatim](https://nominatim.openstreetmap.org/) to find coordinates, and the report page loads a map from openstreetmap.org. A place that is not found has no map and no distance.
 
 ## Project Structure
 
@@ -101,6 +119,7 @@ ecocity/
 ├── server/               # Server-side code
 │   ├── api/              # API endpoints
 │   ├── database/         # Database setup and ORM
+│   ├── photos/           # Image cleaning and storage
 │   ├── sandbox/          # Per-visitor sandboxes, rate limiting
 │   └── index.mjs         # Server entry point
 ├── src/                  # Client-side code
@@ -108,7 +127,7 @@ ecocity/
 │   ├── pages/            # Pages
 │   ├── public/           # Public assets
 │   ├── modules/          # JavaScript modules
-│   └── App.pig.mjs       # Routing entry point
+│   └── App.pig.html      # Routing entry point
 └── Pig.html              # Main HTML file
 ```
 
@@ -120,26 +139,34 @@ ecocity/
 
 - `GET /api/reports` - Get all reports
 - `POST /api/reports` - Create a report (signed in)
-- `PATCH /api/reports` - Edit a report or change its status (author or admin)
+- `PATCH /api/reports` - Edit a report (author or admin); `status` is admin only
+- `DELETE /api/reports` - Delete a report with its comments and photo (author or admin)
+- `GET /api/photos?name=` - Read an uploaded photo
+- `POST /api/photos?reportId=` - Upload a photo, the image as the raw body (author or admin)
+- `DELETE /api/photos?reportId=` - Remove a photo (author or admin)
 - `GET /api/comments` - Get comments for a report
 - `POST /api/comments` - Add a comment to a report (signed in)
 - `GET /api/users` - Get users details
 - `POST /api/register` - Create an account and start a session
 - `POST /api/login` - Authenticate a user
+- `POST /api/demo-login` - Sign in as the demo resident or admin (sandboxes only)
+- `POST /api/recovery-options` - How an account resets its password
+- `POST /api/recover` - Set a new password with a recovery code or security answers
 - `POST /api/logout` - End a user session
-- `POST /api/session` - Get session information & verify user authentication (empty `{}` for guests)
+- `POST /api/session` - Whether sandboxes are on, and the signed-in user if any
 
 ## Technologies
 
 - **Frontend**: Custom UI framework with HTML components
 - **Backend**: Node.js with custom server implementation
 - **Database**: SQLite with custom ORM
-- **Authentication**: Token-based session management
-- **Geolocation**: Integration with OpenStreetMap Nominatim API
+- **Authentication**: HttpOnly session cookie
+- **Geolocation**: OpenStreetMap Nominatim and embedded maps
 
 ## Security
 
-- Passwords are hashed before storage
+- Passwords, recovery codes and security answers are hashed before storage
+- The session cookie is `HttpOnly` and `SameSite=Lax`
 - In demo mode a session lasts as long as its sandbox (at most three hours)
 - HTTPS recommended for production use
 
