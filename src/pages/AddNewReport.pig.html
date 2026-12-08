@@ -154,7 +154,7 @@
     window.ecoCityToastManager.show({ type, title, message });
 
   // With ?id= the form edits that report instead of creating one.
-  // The router's params describe the target page; the address bar may still show the previous one.
+  // The router's params describe the target page; the address bar can lag behind.
   const editId = window.location.params?.id;
   if (editId && (!$H.reports || !$H.user)) throw out;
 
