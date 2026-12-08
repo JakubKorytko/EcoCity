@@ -20,6 +20,12 @@ export default {
 
   apiPerMinute: env("DEMO_API_PER_MINUTE", 120),
   newTenantsPerHour: env("DEMO_NEW_TENANTS_PER_HOUR", 5),
+  tenantsPerIp: env("DEMO_TENANTS_PER_IP", 3),
+
+  // Login attempts per 5 minutes and new accounts per hour, from one address.
+  loginPerIp: env("DEMO_LOGINS_PER_IP", 30),
+  loginPerAccount: env("DEMO_LOGINS_PER_ACCOUNT", 10),
+  registerPerHour: env("DEMO_REGISTRATIONS_PER_HOUR", 10),
 
   // Behind a reverse proxy the client address comes from X-Forwarded-For.
   trustProxy: process.env.DEMO_TRUST_PROXY === "1",

@@ -21,6 +21,7 @@ async function secureSeededAccounts(db, { sandboxEnabled, isProd }) {
       { password: hashPassword(password) },
       { id: user.id },
     );
+    await db.deleteWhere("activeSessions", { userId: user.id });
   }
 }
 

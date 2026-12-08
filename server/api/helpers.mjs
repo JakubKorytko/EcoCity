@@ -1,3 +1,5 @@
+export const MAX_BODY_BYTES = 100 * 1024;
+
 // NUL cannot be stored through the sqlite3 CLI, so a body carrying it counts as unreadable.
 function rejectNul(key, value) {
   const hasNul = (text) => text.includes(String.fromCharCode(0));
@@ -7,19 +9,63 @@ function rejectNul(key, value) {
   return value;
 }
 
+// Always resolves to an object; an unreadable or oversized body becomes {}.
 async function json(req) {
-  let body = "";
+  const chunks = [];
+  let size = 0;
 
   try {
     for await (const chunk of req) {
-      body += chunk;
+      size += chunk.length;
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
     }
-    body = JSON.parse(body, rejectNul);
+    if (size > MAX_BODY_BYTES) return {};
+    const body = JSON.parse(Buffer.concat(chunks).toString("utf8"), rejectNul);
+    return body && typeof body === "object" ? body : {};
   } catch {
-    body = {};
+    return {};
   }
+}
 
-  return body && typeof body === "object" ? body : {};
+function reply(res, status, body) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json");
+  res.end(JSON.stringify(body));
+}
+
+function methodNotAllowed(res, allowed) {
+  res.setHeader("Allow", allowed.join(", "));
+  reply(res, 405, { error: "Method not allowed." });
+}
+
+// The trimmed string, or "" for anything that is not a string.
+const text = (value) => (typeof value === "string" ? value.trim() : "");
+
+// A non-negative integer given as a number or a string of digits, otherwise null.
+const toId = (value) =>
+  !Array.isArray(value) && /^\d{1,15}$/.test(String(value))
+    ? Number(value)
+    : null;
+
+// `from` and `to` are inclusive indexes taken from the query string.
+function paginate(list, from, to) {
+  const start = toId(from) ?? 0;
+  const end = toId(to) === null ? list.length : toId(to) + 1;
+  return list.slice(start, end);
+}
+
+function readCookie(req, name) {
+  for (const part of (req.headers.cookie ?? "").split(";")) {
+    const [key, ...rest] = part.trim().split("=");
+    if (key !== name) continue;
+    const value = rest.join("=");
+    try {
+      return decodeURIComponent(value);
+    } catch {
+      return value;
+    }
+  }
+  return null;
 }
 
 function generateRandomPolishGeoLocation() {
@@ -54,4 +100,14 @@ async function getCityNameFromCoords(lat, lon) {
   );
 }
 
-export { json, getCityNameFromCoords, generateRandomPolishGeoLocation };
+export {
+  json,
+  reply,
+  methodNotAllowed,
+  text,
+  toId,
+  paginate,
+  readCookie,
+  getCityNameFromCoords,
+  generateRandomPolishGeoLocation,
+};

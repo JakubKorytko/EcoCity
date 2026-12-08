@@ -1,21 +1,22 @@
-import { json } from "@/server/api/helpers";
+import {
+  json,
+  reply,
+  methodNotAllowed,
+  text,
+  toId,
+  paginate,
+} from "@/server/api/helpers";
 import { requireSession } from "@/server/api/auth";
-
-function reply(res, status, body) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json");
-  res.end(JSON.stringify(body));
-}
 
 async function createComment(req, res) {
   const session = await requireSession(req, res);
   if (!session) return;
 
   const body = await json(req);
-  const reportId = parseInt(body.reportId, 10);
-  const content = String(body.content ?? "").trim();
+  const reportId = toId(body.reportId);
+  const content = text(body.content);
 
-  if (!Number.isInteger(reportId)) {
+  if (reportId === null) {
     return reply(res, 400, { error: "Report is required." });
   }
   if (!content || content.length > 1000) {
@@ -42,44 +43,35 @@ async function createComment(req, res) {
   reply(res, 201, comment);
 }
 
-export default async (req, res) => {
-  if (req.method === "POST") {
-    try {
-      return await createComment(req, res);
-    } catch (error) {
-      console.error("Error creating comment:", error);
-      return reply(res, 500, { error: "Internal Server Error" });
-    }
-  }
-
-  const params = Object.fromEntries(
-    new URLSearchParams(req.url.split("?")[1]).entries(),
+async function readComments(req, res) {
+  const { from, to, reportId } = Object.fromEntries(
+    new URLSearchParams(req.url.split("?")[1]),
   );
 
-  const { from, to, reportId } = params;
+  let comments = await req.db.selectAll("comments");
+  if (reportId !== undefined) {
+    comments = comments.filter(
+      (comment) => String(comment.reportId) === String(toId(reportId)),
+    );
+  }
+
+  reply(res, 200, paginate(comments, from, to));
+}
+
+const handlers = {
+  GET: readComments,
+  HEAD: readComments,
+  POST: createComment,
+};
+
+export default async (req, res) => {
+  const handler = handlers[req.method];
+  if (!handler) return methodNotAllowed(res, Object.keys(handlers));
 
   try {
-    let filteredComments = await req.db.selectAll("comments");
-
-    if (reportId) {
-      filteredComments = filteredComments.filter(
-        (comment) => String(comment.reportId) === String(parseInt(reportId)),
-      );
-    }
-
-    const paginatedComments = filteredComments.slice(
-      from ? Math.max(parseInt(from), 0) : 0,
-      to
-        ? Math.min(parseInt(to) + 1, filteredComments.length)
-        : filteredComments.length,
-    );
-
-    res.setHeader("Content-Type", "application/json");
-    res.statusCode = 200;
-    res.end(JSON.stringify(paginatedComments));
+    await handler(req, res);
   } catch (error) {
-    console.error("Error fetching comments:", error);
-    res.statusCode = 500;
-    res.end(JSON.stringify({ error: "Internal Server Error" }));
+    console.error("Error handling comments:", error);
+    reply(res, 500, { error: "Internal Server Error" });
   }
 };

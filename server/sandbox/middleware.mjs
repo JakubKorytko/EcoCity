@@ -1,6 +1,7 @@
 import db, { ready, template } from "../database/db.mjs";
 import { databasePath } from "../database/SQLiteORM.mjs";
 import config, { sandboxEnabled } from "./config.mjs";
+import { MAX_BODY_BYTES, readCookie } from "../api/helpers.mjs";
 import { allow, clientIp } from "./rateLimit.mjs";
 import { createTenant, getTenant, TenantLimitError } from "./tenants.mjs";
 
@@ -11,14 +12,6 @@ const COOKIE = "demo";
 
 const enabled = sandboxEnabled;
 
-function readCookie(req, name) {
-  for (const part of (req.headers.cookie ?? "").split(";")) {
-    const [key, ...rest] = part.trim().split("=");
-    if (key === name) return rest.join("=");
-  }
-  return null;
-}
-
 function refuse(res, status, error) {
   res.writeHead(status, { "Content-Type": "application/json" });
   res.end(JSON.stringify({ error }));
@@ -27,6 +20,10 @@ function refuse(res, status, error) {
 // Sets req.db to the visitor's sandbox, or to the read-only template when they have none yet.
 export default async function sandbox(req, res) {
   await ready;
+
+  if (Number(req.headers["content-length"]) > MAX_BODY_BYTES) {
+    return refuse(res, 413, "Request is too large.");
+  }
 
   if (!enabled) {
     req.db = db;
@@ -50,7 +47,7 @@ export default async function sandbox(req, res) {
     }
 
     try {
-      tenant = await createTenant(databasePath);
+      tenant = await createTenant(databasePath, ip);
     } catch (error) {
       if (error instanceof TenantLimitError) {
         return refuse(res, 503, "The demo is busy. Try again in a few minutes.");

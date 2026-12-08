@@ -85,6 +85,7 @@ Settings are environment variables, defaults in [`server/sandbox/config.mjs`](se
 | `DEMO_TENANT_MAX_PAGES` | `256` | Database size cap in 4 KiB pages |
 | `DEMO_API_PER_MINUTE` | `120` | API requests per IP per minute |
 | `DEMO_NEW_TENANTS_PER_HOUR` | `5` | New sandboxes per IP per hour |
+| `DEMO_TENANTS_PER_IP` | 3 | Live sandboxes one address can hold |
 | `DEMO_TRUST_PROXY` | off | Set to `1` behind a reverse proxy to read the client IP from `X-Forwarded-For` |
 
 Behind a reverse proxy, forward the original host (nginx: `proxy_set_header Host $http_host;`), otherwise API writes are refused as cross-origin.

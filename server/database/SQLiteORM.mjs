@@ -38,6 +38,7 @@ class SQLiteORM {
     this.queue = [];
     this.buffer = "";
     this.running = true;
+    clearTimeout(this.timer);
 
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (data) => {
@@ -48,6 +49,7 @@ class SQLiteORM {
         const output = this.buffer.slice(0, endIndex).trim();
         this.buffer = this.buffer.slice(endIndex + this.endMarker.length);
         this.queue.shift()?.resolve(output);
+        this.watchHead();
       }
     });
 
@@ -60,12 +62,22 @@ class SQLiteORM {
     for (const pragma of this.pragmas) this.query(pragma).catch(console.error);
   }
 
+  // Times only the query sqlite3 is working on, so a backlog of healthy ones is not cut off.
+  watchHead() {
+    clearTimeout(this.timer);
+    if (this.queue.length) {
+      this.timer = setTimeout(() => this.restart(), QUERY_TIMEOUT_MS);
+    }
+  }
+
   fail(error) {
+    clearTimeout(this.timer);
     for (const { reject } of this.queue.splice(0)) reject(error);
   }
 
   // A query that never prints its end marker would block every later one.
   restart() {
+    if (this.closing) return;
     const stuck = this.process;
     this.fail(new Error("Query timed out."));
     this.start();
@@ -74,13 +86,11 @@ class SQLiteORM {
 
   query(sql, mode = "list") {
     return new Promise((resolve, reject) => {
-      if (!this.running) return reject(new Error("Process not running."));
-      const timer = setTimeout(() => this.restart(), QUERY_TIMEOUT_MS);
-      const settle = (done) => (value) => {
-        clearTimeout(timer);
-        done(value);
-      };
-      this.queue.push({ resolve: settle(resolve), reject: settle(reject) });
+      if (!this.running || this.closing) {
+        return reject(new Error("Process not running."));
+      }
+      this.queue.push({ resolve, reject });
+      if (this.queue.length === 1) this.watchHead();
       this.process.stdin.write(`.mode ${mode}\n`);
       this.process.stdin.write(".separator |\n");
       this.process.stdin.write(sql.trim() + ";\n");
@@ -137,13 +147,15 @@ class SQLiteORM {
     await this.query(`DELETE FROM ${tableName} WHERE ${where(conditions)}`);
   }
 
+  // Returns false when no row was changed.
   async updateWhere(tableName, values, conditions) {
     const setClause = Object.entries(values)
       .map(([k, v]) => `${k} = ${quote(v)}`)
       .join(", ");
-    await this.query(
-      `UPDATE ${tableName} SET ${setClause} WHERE ${where(conditions)}`,
+    const changed = await this.query(
+      `UPDATE ${tableName} SET ${setClause} WHERE ${where(conditions)} RETURNING rowid`,
     );
+    return changed !== "";
   }
 
   async getTableColumns(tableName) {
@@ -180,6 +192,7 @@ class SQLiteORM {
   close() {
     return new Promise((resolve) => {
       if (!this.running) return resolve();
+      this.closing = true;
       this.process.stdin.end();
       this.process.on("close", () => {
         this.running = false;

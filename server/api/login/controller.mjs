@@ -1,47 +1,50 @@
-import { json } from "@/server/api/helpers";
+import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
 import { generateToken } from "@/server/api/auth";
-import { verifyPassword } from "@/server/database/password";
+import { hashPassword, verifyPassword } from "@/server/database/password";
+import { allow, clientIp } from "@/server/sandbox/rateLimit";
+import config from "@/server/sandbox/config";
+
+const WINDOW_MS = 5 * 60 * 1000;
+
+// Verified for unknown emails so both failures take about as long.
+const DUMMY_HASH = hashPassword("no account uses this");
 
 export default async function (req, res) {
-  if (req.method !== "POST") {
-    res.statusCode = 405;
-    res.setHeader("Allow", "POST");
-    return res.end(JSON.stringify({ error: "Method not allowed. Use POST." }));
+  if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
+
+  const body = await json(req);
+  const email = text(body.email).toLowerCase();
+  const password = typeof body.password === "string" ? body.password : "";
+
+  if (!email || !password || password.length > 72) {
+    return reply(res, 400, { error: "Email and password are required." });
   }
 
-  const { email, password } = await json(req);
-
-  if (!email || !password) {
-    res.statusCode = 400;
-    return res.end(
-      JSON.stringify({ error: "Email and password are required." }),
-    );
+  const ip = clientIp(req);
+  if (
+    !allow(`login:${ip}`, config.loginPerIp, WINDOW_MS) ||
+    !allow(`login:${ip}:${email}`, config.loginPerAccount, WINDOW_MS)
+  ) {
+    return reply(res, 429, {
+      error: "Too many attempts. Try again in a few minutes.",
+    });
   }
 
   try {
-    const users = await req.db.selectWhere("users", { email });
+    const [user] = await req.db.selectWhere("users", { email });
+    const valid = verifyPassword(password, user?.password ?? DUMMY_HASH);
 
-    if (users.length === 0) {
-      res.statusCode = 401;
-      return res.end(JSON.stringify({ error: "Invalid email or password." }));
+    if (!user || !valid) {
+      return reply(res, 401, { error: "Invalid email or password." });
     }
 
-    const user = users[0];
-    const isPasswordValid = verifyPassword(password, user.password);
-
-    if (!isPasswordValid) {
-      res.statusCode = 401;
-      return res.end(JSON.stringify({ error: "Invalid email or password." }));
+    const session = await generateToken(req.db, user.id);
+    if (!session) {
+      return reply(res, 507, { error: "This demo sandbox is full." });
     }
-
-    const session = await generateToken(req.db, user);
-
-    res.statusCode = 200;
-    res.setHeader("Content-Type", "application/json");
-    return res.end(JSON.stringify(session));
+    reply(res, 200, session);
   } catch (error) {
     console.error("Error during login:", error);
-    res.statusCode = 500;
-    return res.end(JSON.stringify({ error: "Internal Server Error" }));
+    reply(res, 500, { error: "Internal Server Error" });
   }
 }

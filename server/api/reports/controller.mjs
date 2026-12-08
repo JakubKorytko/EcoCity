@@ -1,37 +1,48 @@
-import { json, generateRandomPolishGeoLocation } from "@/server/api/helpers";
+import {
+  json,
+  reply,
+  methodNotAllowed,
+  text,
+  toId,
+  paginate,
+  generateRandomPolishGeoLocation,
+} from "@/server/api/helpers";
 import { requireSession } from "@/server/api/auth";
 
-function reply(res, status, body) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json");
-  res.end(JSON.stringify(body));
+const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
+const LIMITS = { title: 100, location: 100, description: 2000 };
+
+// The error message for the first invalid field, or null.
+function validate(fields) {
+  for (const [name, value] of Object.entries(fields)) {
+    if (!value || value.length > LIMITS[name]) {
+      const label = name[0].toUpperCase() + name.slice(1);
+      return `${label} must be 1-${LIMITS[name]} characters.`;
+    }
+  }
+  return null;
 }
+
+const full = (res) => reply(res, 507, { error: "This demo sandbox is full." });
 
 async function createReport(req, res) {
   const session = await requireSession(req, res);
   if (!session) return;
 
   const body = await json(req);
-  const title = String(body.title ?? "").trim();
-  const location = String(body.location ?? "").trim();
-  const description = String(body.description ?? "").trim();
+  const title = text(body.title);
+  const location = text(body.location);
+  const description = text(body.description);
 
-  if (!title || title.length > 100) {
-    return reply(res, 400, { error: "Title must be 1-100 characters." });
-  }
-  if (!location || location.length > 100) {
-    return reply(res, 400, { error: "Location must be 1-100 characters." });
-  }
-  if (!description || description.length > 2000) {
-    return reply(res, 400, {
-      error: "Description must be 1-2000 characters.",
-    });
-  }
+  const error = validate({ title, location, description });
+  if (error) return reply(res, 400, { error });
 
   const geoLocationId = await req.db.insertInto("geoLocations", {
     ...generateRandomPolishGeoLocation(),
     city: location,
   });
+  if (!Number.isInteger(geoLocationId)) return full(res);
+
   const id = await req.db.insertInto("reports", {
     title,
     description,
@@ -41,26 +52,23 @@ async function createReport(req, res) {
     geoLocationId,
     image: "/public/images/reports/placeholder.png",
   });
-
-  if (!Number.isInteger(geoLocationId) || !Number.isInteger(id)) {
-    return reply(res, 507, { error: "This demo sandbox is full." });
+  if (!Number.isInteger(id)) {
+    await req.db.deleteWhere("geoLocations", { id: geoLocationId });
+    return full(res);
   }
 
   const [report] = await req.db.selectWhere("reports", { id });
   reply(res, 201, report);
 }
 
-const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
-
 async function updateReport(req, res) {
   const session = await requireSession(req, res);
   if (!session) return;
 
   const body = await json(req);
-  const id = parseInt(body.id);
-  const [report] = Number.isInteger(id)
-    ? await req.db.selectWhere("reports", { id })
-    : [];
+  const id = toId(body.id);
+  const [report] =
+    id === null ? [] : await req.db.selectWhere("reports", { id });
   if (!report) return reply(res, 404, { error: "Report not found." });
 
   const [user] = await req.db.selectWhere("users", { id: session.userId });
@@ -70,23 +78,14 @@ async function updateReport(req, res) {
     return reply(res, 403, { error: "You can only change your own reports." });
   }
 
-  const values = {};
-  if (body.title !== undefined) {
-    const title = String(body.title).trim();
-    if (!title || title.length > 100) {
-      return reply(res, 400, { error: "Title must be 1-100 characters." });
-    }
-    values.title = title;
+  const fields = {};
+  for (const name of Object.keys(LIMITS)) {
+    if (body[name] !== undefined) fields[name] = text(body[name]);
   }
-  if (body.description !== undefined) {
-    const description = String(body.description).trim();
-    if (!description || description.length > 2000) {
-      return reply(res, 400, {
-        error: "Description must be 1-2000 characters.",
-      });
-    }
-    values.description = description;
-  }
+  const error = validate(fields);
+  if (error) return reply(res, 400, { error });
+
+  const { location: city, ...values } = fields;
   if (body.status !== undefined) {
     if (!STATUSES.includes(body.status)) {
       return reply(res, 400, { error: "Unknown status." });
@@ -94,104 +93,71 @@ async function updateReport(req, res) {
     values.status = body.status;
   }
 
-  let city;
-  if (body.location !== undefined) {
-    city = String(body.location).trim();
-    if (!city || city.length > 100) {
-      return reply(res, 400, { error: "Location must be 1-100 characters." });
-    }
-  }
-
   if (Object.keys(values).length === 0 && city === undefined) {
     return reply(res, 400, { error: "Nothing to update." });
   }
 
   values.updatedAt = Date.now();
-  await req.db.updateWhere("reports", values, { id });
+  if (!(await req.db.updateWhere("reports", values, { id }))) return full(res);
   if (city !== undefined) {
-    await req.db.updateWhere(
-      "geoLocations",
-      { city },
-      { id: report.geoLocationId },
-    );
+    const where = { id: report.geoLocationId };
+    if (!(await req.db.updateWhere("geoLocations", { city }, where))) {
+      return full(res);
+    }
   }
 
   const [updated] = await req.db.selectWhere("reports", { id });
   reply(res, 200, updated);
 }
 
-export default async (req, res) => {
-  if (req.method === "PATCH") {
-    try {
-      return await updateReport(req, res);
-    } catch (error) {
-      console.error("Error updating report:", error);
-      return reply(res, 500, { error: "Internal Server Error" });
-    }
-  }
-
-  if (req.method === "POST") {
-    try {
-      return await createReport(req, res);
-    } catch (error) {
-      console.error("Error creating report:", error);
-      return reply(res, 500, { error: "Internal Server Error" });
-    }
-  }
-
-  const params = Object.fromEntries(
-    new URLSearchParams(req.url.split("?")[1]).entries(),
+async function readReports(req, res) {
+  const { from, to, id } = Object.fromEntries(
+    new URLSearchParams(req.url.split("?")[1]),
   );
 
-  const { from, to, id } = params;
+  if (id !== undefined) {
+    const reportId = toId(id);
+    const [report] =
+      reportId === null
+        ? []
+        : await req.db.selectWhere("reports", { id: reportId });
+    return report
+      ? reply(res, 200, report)
+      : reply(res, 404, { error: "Report not found" });
+  }
+
+  const reports = await req.db.selectAll("reports");
+  const geolocations = new Map(
+    (await req.db.selectAll("geolocations")).map((geo) => [geo.id, geo]),
+  );
+
+  for (const report of reports) {
+    const geo = geolocations.get(report.geoLocationId);
+    report.geoLocation = {
+      latitude: geo?.latitude ?? 0,
+      longitude: geo?.longitude ?? 0,
+      city: geo?.city || "Unknown",
+    };
+  }
+
+  reply(res, 200, paginate(reports, from, to));
+}
+
+const handlers = {
+  GET: readReports,
+  HEAD: readReports,
+  POST: createReport,
+  PATCH: updateReport,
+};
+
+export default async (req, res) => {
+  const handler = handlers[req.method];
+  if (!handler) return methodNotAllowed(res, Object.keys(handlers));
 
   try {
-    if (id) {
-      const reportId = parseInt(id);
-      const reports = await req.db.selectWhere("reports", { id: reportId });
-
-      if (reports.length === 0) {
-        res.statusCode = 404;
-        res.end(JSON.stringify({ error: "Report not found" }));
-        return;
-      }
-
-      res.setHeader("Content-Type", "application/json");
-      res.end(JSON.stringify(reports[0]));
-      return;
-    }
-
-    const allReports = await req.db.selectAll("reports");
-    const geolocations = await req.db.selectAll("geolocations");
-
-    for (const report of allReports) {
-      const geolocation = geolocations.find(
-        (geo) => geo.id === report.geoLocationId,
-      );
-
-      report.geoLocation = geolocation
-        ? {
-            latitude: geolocation.latitude,
-            longitude: geolocation.longitude,
-            city: geolocation.city || "Unknown",
-          }
-        : {
-            latitude: 0,
-            longitude: 0,
-            city: "Unknown",
-          };
-    }
-
-    const paginatedReports = allReports.slice(
-      from ? Math.max(parseInt(from), 0) : 0,
-      to ? Math.min(parseInt(to) + 1, allReports.length) : allReports.length,
-    );
-
-    res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify(paginatedReports));
+    await handler(req, res);
   } catch (error) {
-    console.error("Error fetching reports:", error);
-    res.statusCode = 500;
-    res.end(JSON.stringify({ error: "Internal Server Error" }));
+    console.error("Error handling reports:", error);
+    reply(res, 500, { error: "Internal Server Error" });
   }
 };

@@ -49,6 +49,7 @@ const tablesStructure = {
     userId: "INTEGER",
     email: "TEXT",
     createdAt: "INTEGER",
+    expiresAt: "INTEGER",
     "FOREIGN KEY(userId)": "REFERENCES users(id)",
   },
 
@@ -64,11 +65,21 @@ const tablesStructure = {
   },
 };
 
+// CREATE TABLE IF NOT EXISTS leaves an existing table without newly declared columns.
+async function addMissingColumns(db, tableName, structure) {
+  const columns = await db.getTableColumns(tableName);
+  for (const [name, type] of Object.entries(structure)) {
+    if (name.startsWith("FOREIGN KEY") || columns.includes(name)) continue;
+    await db.query(`ALTER TABLE ${tableName} ADD COLUMN ${name} ${type}`);
+  }
+}
+
 async function setupSchema(db) {
   await db.query("PRAGMA foreign_keys = ON");
 
   for (const [tableName, structure] of Object.entries(tablesStructure)) {
     await db.createTable(tableName, structure);
+    await addMissingColumns(db, tableName, structure);
   }
 }
 

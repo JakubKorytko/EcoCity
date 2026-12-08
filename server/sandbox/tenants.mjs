@@ -18,8 +18,9 @@ export function getTenant(id) {
 }
 
 // Copies the seeded template into a private database with its own sqlite3 process.
-export async function createTenant(templatePath) {
-  if (tenants.size >= config.maxTenants) {
+export async function createTenant(templatePath, ip) {
+  const ownedByIp = [...tenants.values()].filter((t) => t.ip === ip).length;
+  if (tenants.size >= config.maxTenants || ownedByIp >= config.tenantsPerIp) {
     throw new TenantLimitError("All demo sandboxes are in use.");
   }
 
@@ -33,7 +34,7 @@ export async function createTenant(templatePath) {
     `PRAGMA max_page_count = ${config.tenantMaxPages}`,
   ];
   const db = new SQLiteORM(file, { pragmas });
-  const tenant = { id, file, db, createdAt: now, lastUsed: now };
+  const tenant = { id, ip, file, db, createdAt: now, lastUsed: now };
   tenants.set(id, tenant);
 
   return tenant;

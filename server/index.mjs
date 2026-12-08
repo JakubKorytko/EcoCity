@@ -1,6 +1,8 @@
 import server from "@Piglet/libs/server";
 import CONST from "@Piglet/misc/CONST";
 import sandbox from "@/server/sandbox/middleware";
+import { findSession } from "@/server/api/auth";
+import { readCookie } from "@/server/api/helpers";
 import { startReaper } from "@/server/sandbox/tenants";
 
 startReaper();
@@ -21,23 +23,9 @@ server.middleware(async (req, res) => {
   const { type, value } = req.pigDescription ?? {};
 
   if (type === "Page") {
-    const cookiesString = req.headers.cookie || "";
-    const cookies = Object.fromEntries(
-      cookiesString.split("; ").map((cookie) => {
-        const [key, val] = cookie.split("=");
-        return [key, decodeURIComponent(val)];
-      }),
-    );
-
-    const sessionString = cookies.session || "";
-
     try {
-      const sessions = await req.db.selectWhere("activeSessions", {
-        token: sessionString,
-      });
-      const session = sessions.length > 0 ? sessions[0] : null;
-
-      const isLoggedIn = !!(session && session.token);
+      const token = readCookie(req, "session");
+      const isLoggedIn = !!(await findSession(req.db, token));
       const routesToCheck =
         forbiddenRoutes[isLoggedIn ? "logged" : "guest"] || [];
 

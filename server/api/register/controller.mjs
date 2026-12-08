@@ -1,40 +1,41 @@
-import { json } from "@/server/api/helpers";
+import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
 import { generateToken } from "@/server/api/auth";
 import { hashPassword } from "@/server/database/password";
+import { allow, clientIp } from "@/server/sandbox/rateLimit";
+import config from "@/server/sandbox/config";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function fail(res, status, error) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json");
-  return res.end(JSON.stringify({ error }));
-}
+const HOUR = 60 * 60 * 1000;
 
 export default async function (req, res) {
-  if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
-    return fail(res, 405, "Method not allowed. Use POST.");
-  }
+  if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);
 
   const body = await json(req);
-  const email = String(body.email ?? "").trim().toLowerCase();
-  const name = String(body.name ?? "").trim();
-  const password = String(body.password ?? "");
+  const email = text(body.email).toLowerCase();
+  const name = text(body.name);
+  const password = typeof body.password === "string" ? body.password : "";
 
   if (!EMAIL_RE.test(email) || email.length > 100) {
-    return fail(res, 400, "Enter a valid email address.");
+    return reply(res, 400, { error: "Enter a valid email address." });
   }
   if (name.length < 2 || name.length > 60) {
-    return fail(res, 400, "Name must be 2-60 characters.");
+    return reply(res, 400, { error: "Name must be 2-60 characters." });
   }
   if (password.length < 8 || password.length > 72) {
-    return fail(res, 400, "Password must be 8-72 characters.");
+    return reply(res, 400, { error: "Password must be 8-72 characters." });
   }
+  if (!allow(`register:${clientIp(req)}`, config.registerPerHour, HOUR)) {
+    return reply(res, 429, { error: "Too many new accounts. Try again later." });
+  }
+
+  const full = () => reply(res, 507, { error: "This demo sandbox is full." });
 
   try {
     const existing = await req.db.selectWhere("users", { email });
     if (existing.length > 0) {
-      return fail(res, 409, "An account with this email already exists.");
+      return reply(res, 409, {
+        error: "An account with this email already exists.",
+      });
     }
 
     const id = await req.db.insertInto("users", {
@@ -42,21 +43,26 @@ export default async function (req, res) {
       password: hashPassword(password),
       role: "user",
     });
-    if (!Number.isInteger(id)) {
-      return fail(res, 409, "An account with this email already exists.");
-    }
-    await req.db.insertInto("userDetails", {
+    if (!Number.isInteger(id)) return full();
+
+    const details = await req.db.insertInto("userDetails", {
       id,
       name,
       avatar: "/public/images/avatars/placeholder.png",
     });
+    const session = Number.isInteger(details)
+      ? await generateToken(req.db, id)
+      : null;
 
-    const session = await generateToken(req.db, { id: String(id), email });
-    res.statusCode = 201;
-    res.setHeader("Content-Type", "application/json");
-    return res.end(JSON.stringify(session));
+    if (!session) {
+      await req.db.deleteWhere("userDetails", { id });
+      await req.db.deleteWhere("users", { id });
+      return full();
+    }
+
+    reply(res, 201, session);
   } catch (error) {
     console.error("Error during registration:", error);
-    return fail(res, 500, "Internal Server Error");
+    reply(res, 500, { error: "Internal Server Error" });
   }
 }
