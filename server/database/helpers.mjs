@@ -13,6 +13,8 @@ const tablesStructure = {
     email: "TEXT UNIQUE",
     password: "TEXT",
     role: "TEXT DEFAULT 'user'",
+    recoveryHash: "TEXT",
+    securityHash: "TEXT",
     "FOREIGN KEY(role)": "REFERENCES roles(name)",
   },
 

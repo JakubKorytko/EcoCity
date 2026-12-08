@@ -20,7 +20,7 @@
           <input type="checkbox" id="remember-me" name="remember-me" />
           <label for="remember-me">Remember me</label>
         </div>
-        <NavLink class="link forgot"> Forgot password? </NavLink>
+        <NavLink to="/forgot" class="link forgot"> Forgot password? </NavLink>
       </section>
 
       <div>
@@ -28,6 +28,18 @@
         <button type="submit" class="button green-button" id="signIn">
           Sign In
         </button>
+      </div>
+
+      <div class="demo" hidden>
+        <span>This is a demo, try it without an account:</span>
+        <div>
+          <button type="button" class="button empty-green-button" data-role="resident">
+            Continue as resident
+          </button>
+          <button type="button" class="button empty-green-button" data-role="admin">
+            Continue as admin
+          </button>
+        </div>
       </div>
 
       <p>
@@ -78,6 +90,31 @@
     }
   }
 
+  .demo {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    color: #46554c;
+    font-size: 14px;
+    text-align: center;
+
+    &[hidden] {
+      display: none;
+    }
+
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      flex: 1;
+    }
+  }
+
   div:has(#password),
   div:has(#signIn) {
     position: relative;
@@ -110,17 +147,43 @@
 
 <script>
   import { transition } from "/modules/helpers.pig";
-  import CookieManager from "/modules/CookieManager.pig";
 
   $B.isPasswordVisible = false;
 
-  $element(".forgot").onclick = () => {
-    window.ecoCityToastManager.show({
-      type: "info",
-      title: "Forgot Password",
-      message: "Please contact support to reset your password.",
-    });
-  };
+  $H.observe("demo");
+  $element(".demo").hidden = !$H.demo;
+
+  const toast = (type, title, message) =>
+    window.ecoCityToastManager.show({ type, title, message });
+
+  let busy = false;
+
+  async function signIn(path, body) {
+    if (busy) return;
+    busy = true;
+
+    try {
+      const response = await $api(path, {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        return toast("error", "Login Failed", result.error ?? "Try again.");
+      }
+
+      const firstName = result.user.name.split(" ")[0];
+      toast("success", "Login Successful", `Welcome back, ${firstName}!`);
+      $H.user = result.user;
+      $H.isAuthenticated = true;
+      $navigate("/");
+    } catch {
+      toast("error", "Login Failed", "Could not reach the server.");
+    } finally {
+      busy = false;
+    }
+  }
 
   $element("#signIn").onclick = (event) => {
     event.preventDefault();
@@ -128,63 +191,19 @@
     const password = $element("#password").value;
 
     if (!email || !password) {
-      window.ecoCityToastManager.show({
-        type: "error",
-        title: "Error",
-        message: "Please fill in all fields.",
-      });
-      return;
+      return toast("error", "Error", "Please fill in all fields.");
     }
 
-    $api("/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    })
-      .then((response) => {
-        if (response.ok) {
-          return response.json();
-        } else {
-          return response
-            .json()
-            .catch(() => ({}))
-            .then((body) => {
-              window.ecoCityToastManager.show({
-                type: "error",
-                title: "Login Failed",
-                message: body.error || "Invalid credentials.",
-              });
-              throw "Login failed";
-            });
-        }
-      })
-      .then((response) => {
-        const user = response.user ?? {
-          email: "",
-          name: "Unknown User",
-          role: "guest",
-          token: "",
-        };
-        const firstName = user.name.split(" ")[0] || user.name;
-
-        window.ecoCityToastManager.show({
-          type: "success",
-          title: "Login Successful",
-          message: `Welcome back, ${firstName}!`,
-        });
-        CookieManager.set("session", response.token);
-        $H.user = user;
-        $H.isAuthenticated = true;
-        $navigate("/");
-      })
-      .catch((error) => {
-        if (error === "Login failed") return;
-        window.ecoCityToastManager.show({
-          type: "error",
-          title: "Error",
-          message: error.message || "An error occurred during login.",
-        });
-      });
+    signIn("/login", {
+      email,
+      password,
+      remember: $element("#remember-me").checked,
+    });
   };
+
+  $elements("[data-role]").forEach((button) => {
+    button.onclick = () => signIn("/demo-login", { role: button.dataset.role });
+  });
 
   $element("#eye").onclick = () => {
     $B.isPasswordVisible = !$B.isPasswordVisible;

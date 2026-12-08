@@ -48,6 +48,16 @@
 
       <NavLink to="/" class="link backToHome">Back to Home</NavLink>
     </form>
+    <section class="recovery" hidden>
+      <p>
+        Save this recovery code. It is the only way to reset your password and
+        it is shown once.
+      </p>
+      <code></code>
+      <button type="button" class="button green-button continue">
+        I saved it, continue
+      </button>
+    </section>
   </main>
 </content>
 
@@ -94,6 +104,30 @@
     }
   }
 
+  .recovery {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+
+    &[hidden] {
+      display: none;
+    }
+
+    code {
+      padding: 14px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      user-select: all;
+    }
+  }
+
+  form[hidden] {
+    display: none;
+  }
+
   #password,
   #confirm-password {
     padding-right: 40px;
@@ -127,12 +161,13 @@
 
 <script>
   import { transition } from "/modules/helpers.pig";
-  import CookieManager from "/modules/CookieManager.pig";
 
   $B.isPasswordVisible = [];
 
   const toast = (type, title, message) =>
     window.ecoCityToastManager.show({ type, title, message });
+
+  let busy = false;
 
   $element("button[type='submit']").onclick = async (e) => {
     if (!$element("form", HTMLFormElement.prototype).checkValidity()) return;
@@ -146,6 +181,9 @@
     const name = [$element("#first-name").value, $element("#last-name").value]
       .map((part) => part.trim())
       .join(" ");
+
+    if (busy) return;
+    busy = true;
 
     try {
       const response = await $api("/register", {
@@ -162,13 +200,20 @@
         return toast("error", "Sign up failed", result.error ?? "Try again.");
       }
 
-      CookieManager.set("session", result.token);
-      $H.user = result.user;
-      $H.isAuthenticated = true;
-      toast("success", "Account created", `Welcome, ${result.user.name}!`);
-      $navigate("/");
+      $element("form").hidden = true;
+      $element(".recovery").hidden = false;
+      $element("code").textContent = result.recoveryCode;
+      $element("h2").textContent = "Account created";
+      $element("header > p").hidden = true;
+      $element(".continue").onclick = () => {
+        $H.user = result.user;
+        $H.isAuthenticated = true;
+        $navigate("/");
+      };
     } catch {
       toast("error", "Sign up failed", "Could not reach the server.");
+    } finally {
+      busy = false;
     }
   };
 

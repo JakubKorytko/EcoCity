@@ -2,11 +2,17 @@ import db, { ready, template } from "../database/db.mjs";
 import { databasePath } from "../database/SQLiteORM.mjs";
 import config, { sandboxEnabled } from "./config.mjs";
 import { MAX_BODY_BYTES, readCookie } from "../api/helpers.mjs";
+import { isSecure } from "../api/auth.mjs";
 import { allow, clientIp } from "./rateLimit.mjs";
 import { createTenant, getTenant, TenantLimitError } from "./tenants.mjs";
 
 // Only these API routes start a sandbox; everything else reads the template or an existing sandbox.
-const SANDBOX_STARTERS = new Set(["/api/login", "/api/register"]);
+const SANDBOX_STARTERS = new Set([
+  "/api/login",
+  "/api/register",
+  "/api/demo-login",
+  "/api/recover",
+]);
 
 const COOKIE = "demo";
 
@@ -58,7 +64,7 @@ export default async function sandbox(req, res) {
     const maxAge = Math.floor(config.tenantMaxAgeMs / 1000);
     res.setHeader(
       "Set-Cookie",
-      `${COOKIE}=${tenant.id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}`,
+      `${COOKIE}=${tenant.id}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecure(req) ? "; Secure" : ""}`,
     );
   }
 

@@ -1,7 +1,6 @@
 <content><!-- logic only --></content>
 
 <script>
-  import CookieManager from "/modules/CookieManager.pig";
 
   $B.firstRender = true;
 
@@ -15,18 +14,10 @@
     $api("/comments", { method: "GET" }, "json").then(
       (value) => ($H.comments = value),
     );
-    $api(
-      "/session",
-      {
-        method: "POST",
-        body: JSON.stringify({
-          token: CookieManager.get("session"),
-        }),
-      },
-      "json",
-    )
+    $api("/session", { method: "POST" }, "json")
       .then((value) => {
-        if (value && value.token) {
+        $H.demo = !!value?.demo;
+        if (value?.user) {
           $H.user = value.user;
           $H.isAuthenticated = true;
         } else {

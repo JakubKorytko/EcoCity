@@ -1,5 +1,6 @@
 import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
-import { generateToken } from "@/server/api/auth";
+import { startSession } from "@/server/api/auth";
+import { newRecoveryCode } from "@/server/database/accounts";
 import { hashPassword } from "@/server/database/password";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
 import config from "@/server/sandbox/config";
@@ -38,10 +39,12 @@ export default async function (req, res) {
       });
     }
 
+    const recovery = newRecoveryCode();
     const id = await req.db.insertInto("users", {
       email,
       password: hashPassword(password),
       role: "user",
+      recoveryHash: recovery.hash,
     });
     if (!Number.isInteger(id)) return full();
 
@@ -50,17 +53,17 @@ export default async function (req, res) {
       name,
       avatar: "/public/images/avatars/placeholder.png",
     });
-    const session = Number.isInteger(details)
-      ? await generateToken(req.db, id)
+    const user = Number.isInteger(details)
+      ? await startSession(req, res, id)
       : null;
 
-    if (!session) {
+    if (!user) {
       await req.db.deleteWhere("userDetails", { id });
       await req.db.deleteWhere("users", { id });
       return full();
     }
 
-    reply(res, 201, session);
+    reply(res, 201, { user, recoveryCode: recovery.code });
   } catch (error) {
     console.error("Error during registration:", error);
     reply(res, 500, { error: "Internal Server Error" });

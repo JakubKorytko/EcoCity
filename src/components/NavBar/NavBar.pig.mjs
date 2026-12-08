@@ -1,8 +1,7 @@
 import { sleep } from "/modules/helpers.pig";
-import CookieManager from "/modules/CookieManager.pig";
 import { transition } from "/modules/helpers.pig";
 
-const excludedRoutes = ["/signin", "/signup"];
+const excludedRoutes = ["/signin", "/signup", "/forgot"];
 
 $H.observe("route");
 $H.observe("user");
@@ -14,17 +13,12 @@ if (!$H.route || !$H.user) {
 const logout = async () => {
   await $api("/logout", {
     method: "POST",
-    headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
   });
   transition(() => {
     $H.user = { email: "", name: "Unknown User", role: "guest", token: "" };
     $H.isAuthenticated = false;
   });
 };
-
-$onBeforeUpdate(() => {
-  $element(".logout")?.off("click", logout);
-});
 
 const setListenersAndContent = () => {
   const avatar = $element(".avatar", HTMLImageElement.prototype);
@@ -57,7 +51,7 @@ $B.shouldDisplayNavBar = $$(!excludedRoutes.includes($H.route));
 
 if ($B.firstRender) {
   if (!$B.shouldDisplayNavBar) {
-    $this.style.setProperty(...hiddenNavBarStyles.at(0));
+    hiddenNavBarStyles.forEach((style) => $this.style.setProperty(...style));
   }
   updateCurrentPage();
 

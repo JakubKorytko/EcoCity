@@ -18,7 +18,6 @@
 </content>
 
 <script>
-  import CookieManager from "/modules/CookieManager.pig";
 
   const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
 
@@ -72,7 +71,6 @@
       try {
         const response = await $api("/reports", {
           method: "PATCH",
-          headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
           body: JSON.stringify({ id: report.id, status }),
         });
         const result = await response.json();

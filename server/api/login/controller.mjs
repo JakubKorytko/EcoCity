@@ -1,5 +1,5 @@
 import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
-import { generateToken } from "@/server/api/auth";
+import { startSession } from "@/server/api/auth";
 import { hashPassword, verifyPassword } from "@/server/database/password";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
 import config from "@/server/sandbox/config";
@@ -38,11 +38,16 @@ export default async function (req, res) {
       return reply(res, 401, { error: "Invalid email or password." });
     }
 
-    const session = await generateToken(req.db, user.id);
-    if (!session) {
+    const account = await startSession(
+      req,
+      res,
+      user.id,
+      body.remember === true,
+    );
+    if (!account) {
       return reply(res, 507, { error: "This demo sandbox is full." });
     }
-    reply(res, 200, session);
+    reply(res, 200, { user: account });
   } catch (error) {
     console.error("Error during login:", error);
     reply(res, 500, { error: "Internal Server Error" });

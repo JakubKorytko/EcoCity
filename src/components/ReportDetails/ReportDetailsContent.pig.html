@@ -23,7 +23,6 @@
 </content>
 
 <script>
-  import CookieManager from "/modules/CookieManager.pig";
 
   const { data } = $attrs;
   const { report, user, comments } = data ?? {};
@@ -68,7 +67,6 @@
     try {
       const response = await $api("/comments", {
         method: "POST",
-        headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
         body: JSON.stringify({ reportId: report.id, content }),
       });
       const result = await response.json();

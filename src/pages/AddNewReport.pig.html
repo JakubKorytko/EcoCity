@@ -129,7 +129,6 @@
 </style>
 
 <script>
-  import CookieManager from "/modules/CookieManager.pig";
   import { getUrlParams } from "/modules/helpers.pig";
 
   $H.observe("reports");
@@ -186,7 +185,6 @@
     try {
       const response = await $api("/reports", {
         method: editing ? "PATCH" : "POST",
-        headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
         body: JSON.stringify({
           ...(editing && { id: editing.id }),
           title: $element("#title").value,

@@ -1,9 +1,38 @@
 import crypto from "crypto";
-import { reply } from "./helpers.mjs";
+import { readCookie, reply } from "./helpers.mjs";
+import config from "../sandbox/config.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export const SESSION_TTL_MS = 7 * DAY;
+export const SESSION_TTL_MS = DAY;
+export const REMEMBER_TTL_MS = 30 * DAY;
+
+export const SESSION_COOKIE = "session";
+
+export const isSecure = (req) =>
+  !!req.socket.encrypted ||
+  (config.trustProxy && req.headers["x-forwarded-proto"] === "https");
+
+// Without a lifetime the cookie ends with the browser session.
+function setCookie(req, res, value, maxAgeMs) {
+  const age = maxAgeMs === undefined ? "" : `; Max-Age=${maxAgeMs / 1000}`;
+  const secure = isSecure(req) ? "; Secure" : "";
+  res.appendHeader(
+    "Set-Cookie",
+    `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax${age}${secure}`,
+  );
+}
+
+// Stores a session and puts its token in the cookie. Returns the user, or null when it could not be stored.
+export async function startSession(req, res, userId, remember = false) {
+  const ttl = remember ? REMEMBER_TTL_MS : SESSION_TTL_MS;
+  const session = await generateToken(req.db, userId, ttl);
+  if (!session) return null;
+  setCookie(req, res, session.token, remember ? ttl : undefined);
+  return session.user;
+}
+
+export const clearSession = (req, res) => setCookie(req, res, "", 0);
 
 export async function getUserDetails(db, userId) {
   const [account] = await db.selectWhere("users", { id: userId });
@@ -29,7 +58,7 @@ export async function findSession(db, token) {
 }
 
 // Returns null when the session could not be stored.
-export async function generateToken(db, userId, ttl = SESSION_TTL_MS) {
+async function generateToken(db, userId, ttl) {
   const user = await getUserDetails(db, userId);
   if (!user) return null;
 
@@ -45,12 +74,12 @@ export async function generateToken(db, userId, ttl = SESSION_TTL_MS) {
   return Number.isInteger(stored) ? { token, user } : null;
 }
 
-export const bearerToken = (req) =>
-  (req.headers["authorization"] ?? "").split(" ")[1];
+export const currentSession = (req) =>
+  findSession(req.db, readCookie(req, SESSION_COOKIE));
 
-// Returns the session for the Bearer token, or answers 401 and returns null.
+// Returns the session from the cookie, or answers 401 and returns null.
 export async function requireSession(req, res) {
-  const session = await findSession(req.db, bearerToken(req));
+  const session = await currentSession(req);
   if (!session) reply(res, 401, { error: "Sign in to do this." });
   return session;
 }

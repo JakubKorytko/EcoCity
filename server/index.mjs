@@ -13,7 +13,7 @@ server.listen(CONST.PORT, () => {
 
 const forbiddenRoutes = {
   guest: ["DashBoard", "AddNewReport"],
-  logged: ["SignIn", "SignUp"],
+  logged: ["SignIn", "SignUp", "ForgotPassword"],
 };
 
 server.middleware(async (req, res) => {
