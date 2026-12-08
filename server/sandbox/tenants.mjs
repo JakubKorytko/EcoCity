@@ -34,7 +34,8 @@ export async function createTenant(templatePath, ip) {
     `PRAGMA max_page_count = ${config.tenantMaxPages}`,
   ];
   const db = new SQLiteORM(file, { pragmas });
-  const tenant = { id, ip, file, db, createdAt: now, lastUsed: now };
+  const photos = path.join(tenantsDir, `${id}-photos`);
+  const tenant = { id, ip, file, photos, db, createdAt: now, lastUsed: now };
   tenants.set(id, tenant);
 
   return tenant;
@@ -44,13 +45,14 @@ async function destroyTenant(tenant) {
   tenants.delete(tenant.id);
   await tenant.db.close();
   fs.rmSync(tenant.file, { force: true });
+  fs.rmSync(tenant.photos, { recursive: true, force: true });
 }
 
 export function startReaper() {
   fs.mkdirSync(tenantsDir, { recursive: true });
   for (const name of fs.readdirSync(tenantsDir)) {
     try {
-      fs.rmSync(path.join(tenantsDir, name), { force: true });
+      fs.rmSync(path.join(tenantsDir, name), { recursive: true, force: true });
     } catch {
       // A file still locked by a leftover process is skipped; its name is never reused.
     }

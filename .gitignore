@@ -4,3 +4,4 @@
 build/
 *.sqlite
 /piglet/
+server/database/photos/

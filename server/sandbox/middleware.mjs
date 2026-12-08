@@ -5,6 +5,7 @@ import { MAX_BODY_BYTES, readCookie } from "../api/helpers.mjs";
 import { isSecure } from "../api/auth.mjs";
 import { allow, clientIp } from "./rateLimit.mjs";
 import { createTenant, getTenant, TenantLimitError } from "./tenants.mjs";
+import { MAX_PHOTO_BYTES, sharedPhotosDir } from "../photos/store.mjs";
 
 // Only these API routes start a sandbox; everything else reads the template or an existing sandbox.
 const SANDBOX_STARTERS = new Set([
@@ -23,22 +24,26 @@ function refuse(res, status, error) {
   res.end(JSON.stringify({ error }));
 }
 
-// Sets req.db to the visitor's sandbox, or to the read-only template when they have none yet.
+// Sets req.db and req.photos to the visitor's sandbox; without one they get the read-only template and no photos.
 export default async function sandbox(req, res) {
   await ready;
 
-  if (Number(req.headers["content-length"]) > MAX_BODY_BYTES) {
+  // The framework routes on this normalized path, so the raw URL must not be matched here.
+  const { type, value: route } = req.pigDescription ?? {};
+  const isApi = type === "Api";
+
+  const isUpload = isApi && route === "/api/photos" && req.method === "POST";
+  const bodyLimit = isUpload ? MAX_PHOTO_BYTES : MAX_BODY_BYTES;
+  if (Number(req.headers["content-length"]) > bodyLimit) {
     return refuse(res, 413, "Request is too large.");
   }
 
   if (!enabled) {
     req.db = db;
+    req.photos = sharedPhotosDir;
     return;
   }
 
-  // The framework routes on this normalized path, so the raw URL must not be matched here.
-  const { type, value: route } = req.pigDescription ?? {};
-  const isApi = type === "Api";
   const ip = clientIp(req);
 
   if (isApi && !allow(`api:${ip}`, config.apiPerMinute, 60 * 1000)) {
@@ -69,4 +74,5 @@ export default async function sandbox(req, res) {
   }
 
   req.db = tenant ? tenant.db : template;
+  req.photos = tenant?.photos ?? null;
 }

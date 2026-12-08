@@ -25,6 +25,17 @@
             />
           </div>
           <div>
+            <label for="photo">Photo (optional)</label>
+            <input
+              type="file"
+              id="photo"
+              accept="image/jpeg,image/png,image/webp"
+            />
+            <label class="remove-photo" hidden>
+              <input type="checkbox" id="remove-photo" /> Remove the current photo
+            </label>
+          </div>
+          <div>
             <label for="description">Description *</label>
             <textarea
               id="description"
@@ -50,8 +61,13 @@
 <style>
   @import "/public/styles/globals.css";
 
-  input[type="text"] {
+  input[type="text"],
+  input[type="file"] {
     width: 100%;
+  }
+
+  .remove-photo[hidden] {
+    display: none;
   }
 
   :host {
@@ -130,6 +146,7 @@
 
 <script>
   import { getUrlParams } from "/modules/helpers.pig";
+  import { shrinkPhoto } from "/modules/photo.pig";
 
   $H.observe("reports");
   $H.observe("user");
@@ -173,7 +190,31 @@
     $element("#title").value = editing.title;
     $element("#location").value = editing.geoLocation?.city ?? "";
     $element("#description").value = editing.description;
+    $element(".remove-photo").hidden =
+      !editing.image?.startsWith("/api/photos");
   }
+
+  // Resolves to the server's message when the photo change fails, otherwise to null.
+  const changePhoto = async (reportId) => {
+    const file = $element("#photo").files[0];
+    const remove = $element("#remove-photo").checked;
+    if (!file && !remove) return null;
+
+    let body;
+    if (file) {
+      try {
+        body = await shrinkPhoto(file);
+      } catch {
+        return "That file is not a picture the browser can read.";
+      }
+    }
+
+    const response = await $api(`/photos?reportId=${reportId}`, {
+      method: file ? "POST" : "DELETE",
+      body,
+    });
+    return response.ok ? null : ((await response.json()).error ?? "Try again.");
+  };
 
   const submitButton = $element("button[type='submit']");
   submitButton.onclick = async (e) => {
@@ -198,17 +239,17 @@
         return toast("error", "Report not saved", result.error ?? "Try again.");
       }
 
-      if (editing) {
-        $H.reports = $H.reports.map((report) =>
-          report.id === result.id ? result : report,
-        );
-        toast("success", "Report updated", "Your changes are saved.");
-        return $navigate(`/report?id=${editing.id}`);
-      }
-
+      const photoError = await changePhoto(result.id);
       $H.reports = await $api("/reports", { method: "GET" }, "json");
-      toast("success", "Report sent", "Thanks for helping keep the city clean.");
-      $navigate("/");
+
+      if (photoError) {
+        toast("error", "Photo not saved", photoError);
+      } else if (editing) {
+        toast("success", "Report updated", "Your changes are saved.");
+      } else {
+        toast("success", "Report sent", "Thanks for helping keep the city clean.");
+      }
+      $navigate(`/report?id=${result.id}`);
     } catch {
       toast("error", "Report not saved", "Could not reach the server.");
     } finally {

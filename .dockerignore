@@ -1,4 +1,5 @@
 server/database/*.sqlite
+server/database/photos
 build
 piglet
 .git

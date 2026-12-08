@@ -7,6 +7,10 @@ import {
   paginate,
 } from "@/server/api/helpers";
 import { requireSession } from "@/server/api/auth";
+import { authorize, findReport } from "@/server/api/reportAccess";
+import { removePhoto } from "@/server/photos/store";
+import { sandboxEnabled } from "@/server/sandbox/config";
+import { allow, clientIp } from "@/server/sandbox/rateLimit";
 import geocode from "@/server/api/geocode";
 
 const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
@@ -25,8 +29,16 @@ function validate(fields) {
 
 const full = (res) => reply(res, 507, { error: "This demo sandbox is full." });
 
-const coordinatesOf = async (place) =>
-  (await geocode(place)) ?? { latitude: null, longitude: null };
+// One address cannot take up the whole shared geocoding queue.
+const GEOCODES_PER_MINUTE = 10;
+
+async function coordinatesOf(req, place) {
+  const allowed =
+    !sandboxEnabled ||
+    allow(`geocode:${clientIp(req)}`, GEOCODES_PER_MINUTE, 60 * 1000);
+  const found = allowed ? await geocode(place) : null;
+  return found ?? { latitude: null, longitude: null };
+}
 
 // Adds the location and the status history that live in their own tables.
 async function describe(db, reports) {
@@ -51,39 +63,11 @@ async function describe(db, reports) {
   });
 }
 
-async function findReport(db, value) {
-  const id = toId(value);
-  const [report] = id === null ? [] : await db.selectWhere("reports", { id });
-  return report;
-}
-
 async function replyWithReport(req, res, status, id) {
   const report = await findReport(req.db, id);
   if (!report) return reply(res, 404, { error: "Report not found." });
   const [described] = await describe(req.db, [report]);
   reply(res, status, described);
-}
-
-// The session, the report and the user's rights over it; null once a reply has been sent.
-async function authorize(req, res, body) {
-  const session = await requireSession(req, res);
-  if (!session) return null;
-
-  const report = await findReport(req.db, body.id);
-  if (!report) {
-    reply(res, 404, { error: "Report not found." });
-    return null;
-  }
-
-  const [user] = await req.db.selectWhere("users", { id: session.userId });
-  const isAdmin = user?.role === "admin";
-  const isAuthor = String(report.authorId) === String(session.userId);
-  if (!isAdmin && !isAuthor) {
-    reply(res, 403, { error: "You can only change your own reports." });
-    return null;
-  }
-
-  return { session, report, isAdmin };
 }
 
 async function createReport(req, res) {
@@ -99,7 +83,7 @@ async function createReport(req, res) {
   if (error) return reply(res, 400, { error });
 
   const geoLocationId = await req.db.insertInto("geoLocations", {
-    ...(await coordinatesOf(location)),
+    ...(await coordinatesOf(req, location)),
     city: location,
   });
   if (!Number.isInteger(geoLocationId)) return full(res);
@@ -123,7 +107,7 @@ async function createReport(req, res) {
 
 async function updateReport(req, res) {
   const body = await json(req);
-  const access = await authorize(req, res, body);
+  const access = await authorize(req, res, body.id);
   if (!access) return;
   const { session, report, isAdmin } = access;
 
@@ -154,10 +138,11 @@ async function updateReport(req, res) {
   const changedAt = Date.now();
   values.updatedAt = changedAt;
   const id = report.id;
-  if (!(await req.db.updateWhere("reports", values, { id }))) return full(res);
 
+  // The history entry goes first, so a full database cannot leave a change without one.
+  let entry;
   if (values.status) {
-    const entry = await req.db.insertInto("statusHistory", {
+    entry = await req.db.insertInto("statusHistory", {
       reportId: Number(id),
       status: values.status,
       changedBy: Number(session.userId),
@@ -166,11 +151,17 @@ async function updateReport(req, res) {
     if (!Number.isInteger(entry)) return full(res);
   }
 
+  if (!(await req.db.updateWhere("reports", values, { id }))) {
+    if (entry) await req.db.deleteWhere("statusHistory", { id: entry });
+    return full(res);
+  }
+
   if (city !== undefined) {
     const where = { id: report.geoLocationId };
     const [geo] = await req.db.selectWhere("geoLocations", where);
-    if (geo && geo.city !== city) {
-      const moved = { city, ...(await coordinatesOf(city)) };
+    // A place saved without coordinates is looked up again.
+    if (geo && (geo.city !== city || !geo.latitude)) {
+      const moved = { city, ...(await coordinatesOf(req, city)) };
       if (!(await req.db.updateWhere("geoLocations", moved, where))) {
         return full(res);
       }
@@ -181,15 +172,17 @@ async function updateReport(req, res) {
 }
 
 async function deleteReport(req, res) {
-  const access = await authorize(req, res, await json(req));
+  const body = await json(req);
+  const access = await authorize(req, res, body.id);
   if (!access) return;
-  const { id, geoLocationId } = access.report;
+  const { id, geoLocationId, image } = access.report;
 
-  // Rows that reference the report go first, its location last.
-  await req.db.deleteWhere("comments", { reportId: id });
-  await req.db.deleteWhere("statusHistory", { reportId: id });
-  await req.db.deleteWhere("reports", { id });
-  await req.db.deleteWhere("geoLocations", { id: geoLocationId });
+  // One query, so no other request can add a referencing row in between.
+  await req.db.query(`DELETE FROM comments WHERE reportId = ${Number(id)};
+    DELETE FROM statusHistory WHERE reportId = ${Number(id)};
+    DELETE FROM reports WHERE id = ${Number(id)};
+    DELETE FROM geoLocations WHERE id = ${Number(geoLocationId)}`);
+  removePhoto(req.photos, image);
 
   reply(res, 200, { deleted: id });
 }
