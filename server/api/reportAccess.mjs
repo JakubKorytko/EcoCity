@@ -1,6 +1,20 @@
 import { reply, toId } from "@/server/api/helpers";
 import { requireSession } from "@/server/api/auth";
 
+const locks = new WeakMap();
+
+// Runs changes to one report's photo and row one after another, so no file is left unreferenced.
+export function withReportLock(db, id, task) {
+  const pending = locks.get(db) ?? new Map();
+  locks.set(db, pending);
+
+  const result = (pending.get(id) ?? Promise.resolve()).then(task);
+  const settled = result.catch(() => {});
+  pending.set(id, settled);
+  settled.then(() => pending.get(id) === settled && pending.delete(id));
+  return result;
+}
+
 export async function findReport(db, value) {
   const id = toId(value);
   const [report] = id === null ? [] : await db.selectWhere("reports", { id });

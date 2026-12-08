@@ -145,7 +145,6 @@
 </style>
 
 <script>
-  import { getUrlParams } from "/modules/helpers.pig";
   import { shrinkPhoto } from "/modules/photo.pig";
 
   $H.observe("reports");
@@ -155,7 +154,8 @@
     window.ecoCityToastManager.show({ type, title, message });
 
   // With ?id= the form edits that report instead of creating one.
-  const editId = window.location.params?.id ?? getUrlParams().id;
+  // The router's params describe the target page; the address bar may still show the previous one.
+  const editId = window.location.params?.id;
   if (editId && (!$H.reports || !$H.user)) throw out;
 
   const editing = editId
@@ -239,8 +239,19 @@
         return toast("error", "Report not saved", result.error ?? "Try again.");
       }
 
-      const photoError = await changePhoto(result.id);
-      $H.reports = await $api("/reports", { method: "GET" }, "json");
+      // The report is saved by now, so later failures must not lead to sending it again.
+      let photoError = null;
+      try {
+        photoError = await changePhoto(result.id);
+      } catch {
+        photoError = "Could not reach the server.";
+      }
+      try {
+        const list = await $api("/reports", { method: "GET" });
+        if (list.ok) $H.reports = await list.json();
+      } catch {
+        // The report page shows the older list until the next reload.
+      }
 
       if (photoError) {
         toast("error", "Photo not saved", photoError);

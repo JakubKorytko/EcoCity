@@ -19,7 +19,7 @@
     border-radius: 5px;
     border: 1px solid #46554c;
     display: flex;
-    width: 350px;
+    width: min(350px, calc(100vw - 20px));
     flex-direction: column;
     align-items: center;
     gap: 13px;
@@ -69,7 +69,7 @@
     }
 
     > p {
-      width: 350px;
+      width: 100%;
       padding: 0 10px 10px 10px;
 
       border-radius: 5px;

@@ -18,10 +18,14 @@ function endOfScan(data, from) {
   return -1;
 }
 
-// APP0, ICC profiles (APP2) and the Adobe colour marker (APP14) affect how the picture looks.
+// JFIF (APP0), ICC profiles (APP2) and the Adobe colour marker (APP14) affect how the picture looks.
 function keepJpegSegment(marker, body) {
   if (marker === 0xfe) return false;
-  if (marker < 0xe1 || marker > 0xef) return true;
+  // Other APP0 kinds can carry a thumbnail of the original.
+  if (marker === 0xe0) {
+    return body.toString("latin1", 0, 4) === "JFIF" && body[4] === 0;
+  }
+  if (marker < 0xe0 || marker > 0xef) return true;
   if (marker === 0xee) return true;
   return marker === 0xe2 && body.toString("latin1", 0, 11) === "ICC_PROFILE";
 }

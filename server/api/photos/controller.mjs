@@ -1,6 +1,10 @@
 import fs from "fs";
 import { reply, methodNotAllowed } from "@/server/api/helpers";
-import { authorize } from "@/server/api/reportAccess";
+import {
+  authorize,
+  findReport,
+  withReportLock,
+} from "@/server/api/reportAccess";
 import config, { sandboxEnabled } from "@/server/sandbox/config";
 import cleanImage from "@/server/photos/clean";
 import {
@@ -61,10 +65,14 @@ async function uploadPhoto(req, res) {
     return reply(res, 415, { error: "Send a JPEG, PNG or WebP picture." });
   }
 
+  const { id } = access.report;
+  await withReportLock(req.db, id, () => replacePhoto(req, res, id, picture));
+}
+
+// Expects the report lock to be held.
+async function replacePhoto(req, res, id, picture) {
   // Read again, as the report may have changed while the body was arriving.
-  const [report] = await req.db.selectWhere("reports", {
-    id: access.report.id,
-  });
+  const report = await findReport(req.db, id);
   if (!report) return reply(res, 404, { error: "Report not found." });
 
   // Counting and writing happen in one tick, so parallel uploads cannot pass the limit together.
@@ -90,12 +98,18 @@ async function uploadPhoto(req, res) {
 async function deletePhoto(req, res) {
   const access = await authorize(req, res, query(req).get("reportId"));
   if (!access) return;
+  const { id } = access.report;
 
-  if (!(await setImage(req, access.report, PLACEHOLDER))) {
-    return reply(res, 507, { error: "This demo sandbox is full." });
-  }
-  removePhoto(req.photos, access.report.image);
-  reply(res, 200, { image: PLACEHOLDER });
+  await withReportLock(req.db, id, async () => {
+    const report = await findReport(req.db, id);
+    if (!report) return reply(res, 404, { error: "Report not found." });
+
+    if (!(await setImage(req, report, PLACEHOLDER))) {
+      return reply(res, 507, { error: "This demo sandbox is full." });
+    }
+    removePhoto(req.photos, report.image);
+    reply(res, 200, { image: PLACEHOLDER });
+  });
 }
 
 const handlers = {

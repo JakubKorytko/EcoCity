@@ -7,7 +7,11 @@ import {
   paginate,
 } from "@/server/api/helpers";
 import { requireSession } from "@/server/api/auth";
-import { authorize, findReport } from "@/server/api/reportAccess";
+import {
+  authorize,
+  findReport,
+  withReportLock,
+} from "@/server/api/reportAccess";
 import { removePhoto } from "@/server/photos/store";
 import { sandboxEnabled } from "@/server/sandbox/config";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
@@ -175,7 +179,16 @@ async function deleteReport(req, res) {
   const body = await json(req);
   const access = await authorize(req, res, body.id);
   if (!access) return;
-  const { id, geoLocationId, image } = access.report;
+  const { id } = access.report;
+
+  await withReportLock(req.db, id, () => removeReport(req, res, id));
+}
+
+// Expects the report lock to be held.
+async function removeReport(req, res, id) {
+  const report = await findReport(req.db, id);
+  if (!report) return reply(res, 404, { error: "Report not found." });
+  const { geoLocationId, image } = report;
 
   // One query, so no other request can add a referencing row in between.
   await req.db.query(`DELETE FROM comments WHERE reportId = ${Number(id)};
