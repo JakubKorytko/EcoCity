@@ -31,7 +31,9 @@
 
   const reportData = {
     report,
-    user: $H.users.find((u) => u.id === report.authorId),
+    user: $H.users.find((u) => u.id === report.authorId) ?? {
+      name: "Unknown User",
+    },
     comments: $H.comments.filter((c) => c.reportId === reportId),
     users: $H.users,
   };

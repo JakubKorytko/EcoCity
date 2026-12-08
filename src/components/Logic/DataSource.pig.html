@@ -5,15 +5,17 @@
   $B.firstRender = true;
 
   if ($B.firstRender) {
-    $api("/reports", { method: "GET" }, "json").then(
-      (value) => ($H.reports = value),
-    );
-    $api("/users", { method: "GET" }, "json").then(
-      (value) => ($H.users = value),
-    );
-    $api("/comments", { method: "GET" }, "json").then(
-      (value) => ($H.comments = value),
-    );
+    // An error reply is not a list, so it never replaces the data already shown.
+    const load = (name) =>
+      $api(`/${name}`, { method: "GET" })
+        .then(async (response) => {
+          if (response.ok) $H[name] = await response.json();
+        })
+        .catch((error) => console.error(`Error fetching ${name}:`, error));
+    window.ecoCityReload = () =>
+      Promise.all(["reports", "users", "comments"].map(load));
+    window.ecoCityReload();
+
     $api("/session", { method: "POST" }, "json")
       .then((value) => {
         $H.demo = !!value?.demo;

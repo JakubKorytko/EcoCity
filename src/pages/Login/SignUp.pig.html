@@ -206,6 +206,9 @@
       $element("code").textContent = result.recoveryCode;
       $element("h2").textContent = "Account created";
       $element("header > p").hidden = true;
+      // The new account and its sandbox are not in the lists loaded earlier.
+      await window.ecoCityReload();
+
       // The session cookie is already set, so the app is signed in however this page is left.
       $H.user = result.user;
       $H.isAuthenticated = true;

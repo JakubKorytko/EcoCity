@@ -82,7 +82,8 @@
       try {
         await send("DELETE", { id: report.id });
         toast("success", "Report deleted", "The report and its comments are gone.");
-        $navigate("/reports");
+        // Leaving first keeps this page from redrawing as "Report not found".
+        await $navigate("/reports");
         $H.reports = $H.reports.filter((other) => other.id !== report.id);
         $H.comments = $H.comments.filter(
           (comment) => comment.reportId !== report.id,

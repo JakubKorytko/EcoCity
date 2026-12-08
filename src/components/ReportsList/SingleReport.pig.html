@@ -51,12 +51,9 @@
 
   const canEdit =
     $H.user && ($H.user.id === data.authorId || $H.user.role === "admin");
-  if (canEdit) {
-    $element("img#edit").onclick = () =>
-      $navigate(`/report/add?id=${data.id}`);
-  } else {
-    $element("img#edit").remove();
-  }
+  // Hidden rather than removed, as the user can arrive after the first run.
+  $element("img#edit").hidden = !canEdit;
+  $element("img#edit").onclick = () => $navigate(`/report/add?id=${data.id}`);
 
   const { latitude, longitude, city } = data?.geoLocation || {};
   // The distance stays empty for places without coordinates.

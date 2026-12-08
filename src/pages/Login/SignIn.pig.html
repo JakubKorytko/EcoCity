@@ -173,6 +173,9 @@
         return toast("error", "Login Failed", result.error ?? "Try again.");
       }
 
+      // Signing in can open a different sandbox than the one the lists came from.
+      await window.ecoCityReload();
+
       const firstName = result.user.name.split(" ")[0];
       toast("success", "Login Successful", `Welcome back, ${firstName}!`);
       $H.user = result.user;

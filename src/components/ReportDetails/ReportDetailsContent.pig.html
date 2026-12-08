@@ -28,6 +28,8 @@
   const { report, user, comments } = data ?? {};
 
   $H.observe("users");
+  // The comment button exists only once signed in, and needs its handler then.
+  $H.observe("isAuthenticated");
 
   if (!report || !user) throw out;
 

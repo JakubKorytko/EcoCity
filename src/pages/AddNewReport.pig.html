@@ -165,6 +165,12 @@
     editing &&
     ($H.user?.id === editing.authorId || $H.user?.role === "admin");
 
+  // After signing out there is nothing to explain, only a page to leave.
+  if (editId && $H.user.role === "guest") {
+    $navigate("/");
+    throw out;
+  }
+
   if (editId && !canEdit) {
     toast("error", "Cannot edit", "You can only edit your own reports.");
     $navigate("/");

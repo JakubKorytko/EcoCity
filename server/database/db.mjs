@@ -16,14 +16,14 @@ export const ready = (async () => {
   // The shared template must not carry sessions into sandboxes; without sandboxes they stay valid across restarts.
   if (sandboxEnabled) await db.query("DELETE FROM activeSessions");
 
-  // Seed dates are relative to the first run; shift them so the newest report always looks recent.
+  // Seed dates are relative to the first run; the demo shifts them so the newest report looks recent.
   const [row] = await db.queryRows(
     `SELECT MAX(CAST(createdAt AS INTEGER), CAST(COALESCE(NULLIF(updatedAt, ''), 0) AS INTEGER)) AS newest
       FROM reports ORDER BY newest DESC LIMIT 1`,
   );
   const newest = row?.newest;
   const shift = Date.now() - 2 * HOUR - Number(newest);
-  if (newest && shift > 6 * HOUR) {
+  if (sandboxEnabled && newest && shift > 6 * HOUR) {
     await db.query(
       `UPDATE statusHistory SET changedAt = changedAt + ${shift}`,
     );
