@@ -1,0 +1,4 @@
+server/database/*.sqlite
+build
+piglet
+.git

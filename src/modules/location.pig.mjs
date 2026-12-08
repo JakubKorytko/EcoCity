@@ -1,33 +1,23 @@
-async function getDistanceToLocation(lat, lon) {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      return reject(new Error("Geolocation is not supported by this browser."));
-    }
+let userPosition;
 
+// Asks the browser once; every caller shares the answer.
+function locateUser() {
+  userPosition ??= new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
     navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const userLat = position.coords.latitude;
-        const userLon = position.coords.longitude;
-
-        const distance = getDistanceFromLatLonInKm(userLat, userLon, lat, lon);
-
-        try {
-          resolve({
-            distanceKm: distance,
-            coords: { latitude: lat, longitude: lon },
-            userCoords: { latitude: userLat, longitude: userLon },
-          });
-        } catch (error) {
-          reject(
-            new Error("Failed to reverse geocode location: " + error.message),
-          );
-        }
-      },
-      (err) => {
-        reject(new Error("Failed to retrieve user location: " + err.message));
-      },
+      (position) => resolve(position.coords),
+      () => resolve(null),
     );
   });
+  return userPosition;
+}
+
+// The distance in km, or null when the user's position is unknown.
+async function getDistanceToLocation(lat, lon) {
+  const user = await locateUser();
+  return user
+    ? getDistanceFromLatLonInKm(user.latitude, user.longitude, lat, lon)
+    : null;
 }
 
 // Distance formula using Haversine

@@ -42,11 +42,12 @@
   $element("div>section>span:nth-child(3)").className =
     `badge badge-${report.status?.toLowerCase() || "badge"}`;
 
-  $element(".edit")?.on("click", () => {
-    $navigate(`/report/add?id=${report.id}`);
-  });
+  const editButton = $element(".edit");
+  if (editButton) {
+    editButton.onclick = () => $navigate(`/report/add?id=${report.id}`);
+  }
 
-  $element(".update")?.on("click", (event) => {
+  const updateStatus = (event) => {
     const button = event.currentTarget;
     const select = document.createElement("select");
     select.className = "status-select";
@@ -95,7 +96,10 @@
       }
       close();
     });
-  });
+  };
+
+  const updateButton = $element(".update");
+  if (updateButton) updateButton.onclick = updateStatus;
 </script>
 
 <style>

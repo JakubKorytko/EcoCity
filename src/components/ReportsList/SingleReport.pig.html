@@ -52,9 +52,8 @@
   const canEdit =
     $H.user && ($H.user.id === data.authorId || $H.user.role === "admin");
   if (canEdit) {
-    $element("img#edit").on("click", () =>
-      $navigate(`/report/add?id=${data.id}`),
-    );
+    $element("img#edit").onclick = () =>
+      $navigate(`/report/add?id=${data.id}`);
   } else {
     $element("img#edit").remove();
   }
@@ -65,14 +64,12 @@
       "main > section:first-of-type > div span:last-of-type",
     ).textContent = "Location not available";
   } else {
-    getDistanceToLocation(latitude, longitude)
-      .then(({ distanceKm }) => {
-        console.log("distance km", data);
-        $element(
-          "main > section:first-of-type > div > div > div:last-of-type span",
-        ).textContent = `${distanceKm.toFixed(2)} km away` || "";
-      })
-      .catch(console.warn);
+    getDistanceToLocation(latitude, longitude).then((distanceKm) => {
+      if (distanceKm === null) return;
+      $element(
+        "main > section:first-of-type > div > div > div:last-of-type span",
+      ).textContent = `${distanceKm.toFixed(2)} km away`;
+    });
   }
 
   $element("main > section:first-of-type > img").src =

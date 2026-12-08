@@ -55,34 +55,38 @@
     commentElements.push(commentElement);
   }
 
-  $element("div>section:nth-child(2)>div").append(...commentElements);
+  $element("div>section:nth-child(2)>div").replaceChildren(...commentElements);
 
-  $element(".post-comment")?.on("click", async () => {
+  const postButton = $element(".post-comment");
+  if (postButton) postButton.onclick = async () => {
+    if (postButton.disabled) return;
     const textarea = $element("textarea");
     const content = textarea.value.trim();
     if (!content) return;
 
-    const response = await $api("/comments", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
-      body: JSON.stringify({ reportId: report.id, content }),
-    });
-    const result = await response.json();
-
-    if (!response.ok) {
-      return window.ecoCityToastManager.show({
-        type: "error",
-        title: "Comment not sent",
-        message: result.error ?? "Try again.",
+    postButton.disabled = true;
+    try {
+      const response = await $api("/comments", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${CookieManager.get("session")}` },
+        body: JSON.stringify({ reportId: report.id, content }),
       });
-    }
+      const result = await response.json();
 
-    textarea.value = "";
-    $H.comments = [...($H.comments ?? []), result];
-    $element("div>section:nth-child(2)>div").prepend(
-      $`<ReportComment ${{ data: { comment: result, user: $H.user } }} />`,
-    );
-  });
+      if (!response.ok) {
+        return window.ecoCityToastManager.show({
+          type: "error",
+          title: "Comment not sent",
+          message: result.error ?? "Try again.",
+        });
+      }
+
+      textarea.value = "";
+      $H.comments = [...($H.comments ?? []), result];
+    } finally {
+      postButton.disabled = false;
+    }
+  };
 </script>
 
 <style>

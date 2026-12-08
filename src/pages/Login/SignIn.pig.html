@@ -114,15 +114,15 @@
 
   $B.isPasswordVisible = false;
 
-  $element(".forgot").on("click", () => {
+  $element(".forgot").onclick = () => {
     window.ecoCityToastManager.show({
       type: "info",
       title: "Forgot Password",
       message: "Please contact support to reset your password.",
     });
-  });
+  };
 
-  $element("#signIn").on("click", (event) => {
+  $element("#signIn").onclick = (event) => {
     event.preventDefault();
     const email = $element("#email").value;
     const password = $element("#password").value;
@@ -184,9 +184,9 @@
           message: error.message || "An error occurred during login.",
         });
       });
-  });
+  };
 
-  $element("#eye").on("click", () => {
+  $element("#eye").onclick = () => {
     $B.isPasswordVisible = !$B.isPasswordVisible;
     const passwordInput = $element("#password");
     passwordInput.type = $B.isPasswordVisible ? "text" : "password";
@@ -195,5 +195,5 @@
         ? "/public/images/other_icons/eye-slash.svg"
         : "/public/images/other_icons/eye.svg";
     });
-  });
+  };
 </script>

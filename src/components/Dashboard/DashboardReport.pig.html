@@ -5,10 +5,10 @@
 
   const trElement = document.createElement("tr");
   trElement.innerHTML = `
-        <td>${data.title}</td>
-        <td>${new Date(data.date).toLocaleDateString()}</td>
-        <td><span class="badge badge-${data.status?.toLowerCase() || "badge"}">${data.status}</span></td>
-        <td>${data.commentsCount + " comments" || "No comments"}</td>
+        <td></td>
+        <td></td>
+        <td><span></span></td>
+        <td></td>
         <td>
         <div>
             <img
@@ -20,13 +20,22 @@
         </td>
     `;
 
+  // User text goes in as text, never as markup.
+  const [title, date, status, comments] = trElement.querySelectorAll("td");
+  title.textContent = data.title;
+  date.textContent = new Date(data.date).toLocaleDateString();
+  status.firstElementChild.textContent = data.status;
+  status.firstElementChild.className = `badge badge-${data.status?.toLowerCase() || "badge"}`;
+  comments.textContent = `${data.commentsCount} comments`;
+
   const navLink = $`<NavLink ${{ to: `/report?id=${data.id}` }}/>`;
   navLink.innerHTML = `<img src="/public/images/other_icons/eye.svg" alt="View" />`;
 
   trElement.querySelector("td:last-of-type > div").prepend(navLink);
+  $element("tr")?.remove();
   $document.append(trElement);
 
-  $element("img#edit").on("click", () => $navigate(`/report/add?id=${data.id}`));
+  $element("img#edit").onclick = () => $navigate(`/report/add?id=${data.id}`);
 </script>
 
 <style>

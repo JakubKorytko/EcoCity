@@ -137,7 +137,7 @@
     }, 300);
   };
 
-  $element("div:nth-of-type(2)>img").on("click", hideAndRemove);
+  $element("div:nth-of-type(2)>img").onclick = hideAndRemove;
 
   $B.opened = $$(Date.now());
   $B.interval = setInterval(() => {

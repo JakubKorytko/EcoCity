@@ -32,7 +32,8 @@ const setListenersAndContent = () => {
     avatar.src = $H.user?.avatar ?? "/public/images/avatars/placeholder.png";
   const userName = $element(".username", HTMLSpanElement.prototype);
   if (userName) userName.textContent = $H.user?.name ?? "Unknown User";
-  $element(".logout")?.on("click", logout);
+  const logoutButton = $element(".logout");
+  if (logoutButton) logoutButton.onclick = logout;
 };
 
 const updateCurrentPage = (newRoute) => {

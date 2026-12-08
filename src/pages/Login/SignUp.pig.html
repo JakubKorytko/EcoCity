@@ -134,7 +134,7 @@
   const toast = (type, title, message) =>
     window.ecoCityToastManager.show({ type, title, message });
 
-  $element("button[type='submit']").on("click", async (e) => {
+  $element("button[type='submit']").onclick = async (e) => {
     if (!$element("form", HTMLFormElement.prototype).checkValidity()) return;
     e.preventDefault();
 
@@ -170,11 +170,11 @@
     } catch {
       toast("error", "Sign up failed", "Could not reach the server.");
     }
-  });
+  };
 
   $elements(".eye").forEach((eye, index) => {
     $B.isPasswordVisible[index] = false;
-    eye.addEventListener("click", () => {
+    eye.onclick = () => {
       $B.isPasswordVisible[index] = !$B.isPasswordVisible[index];
       const passwordInput = eye.previousElementSibling;
 
@@ -184,6 +184,6 @@
           ? "/public/images/other_icons/eye-slash.svg"
           : "/public/images/other_icons/eye.svg";
       });
-    });
+    };
   });
 </script>
