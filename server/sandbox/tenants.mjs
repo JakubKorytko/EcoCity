@@ -3,12 +3,12 @@ import os from "os";
 import path from "path";
 import { randomBytes } from "crypto";
 import SQLiteORM from "../database/SQLiteORM.mjs";
-import config from "./config.mjs";
+import config from "../config.mjs";
 
 const tenantsDir = path.join(os.tmpdir(), "ecocity-tenants");
 const tenants = new Map();
 
-export function getTenant(id) {
+function getTenant(id) {
   const tenant = tenants.get(id);
   if (!tenant) return null;
   tenant.lastUsed = Date.now();
@@ -22,7 +22,7 @@ function evictOldest(candidates) {
 }
 
 // Copies the seeded template into a private database with its own sqlite3 process.
-export async function createTenant(templatePath, ip) {
+async function createTenant(templatePath, ip) {
   const ownedByIp = [...tenants.values()].filter((t) => t.ip === ip);
   if (ownedByIp.length >= config.tenantsPerIp) evictOldest(ownedByIp);
   if (tenants.size >= config.maxTenants) evictOldest([...tenants.values()]);
@@ -51,7 +51,7 @@ async function destroyTenant(tenant) {
   fs.rmSync(tenant.photos, { recursive: true, force: true });
 }
 
-export function startReaper() {
+function startReaper() {
   fs.mkdirSync(tenantsDir, { recursive: true });
   for (const name of fs.readdirSync(tenantsDir)) {
     try {
@@ -70,3 +70,5 @@ export function startReaper() {
     }
   }, config.reaperMs).unref();
 }
+
+export { getTenant, createTenant, startReaper };

@@ -13,11 +13,11 @@ import {
   withReportLock,
 } from "@/server/api/reportAccess";
 import { removePhoto } from "@/server/photos/store";
-import { sandboxEnabled } from "@/server/sandbox/config";
+import { sandboxEnabled } from "@/server/config";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
 import geocode from "@/server/api/geocode";
+import { STATUSES } from "@/src/modules/statuses.pig";
 
-const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
 const LIMITS = { title: 100, location: 100, description: 2000 };
 
 // The error message for the first invalid field, or null.

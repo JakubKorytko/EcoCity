@@ -1,6 +1,6 @@
 import db, { ready, template } from "../database/db.mjs";
 import { databasePath } from "../database/SQLiteORM.mjs";
-import config, { sandboxEnabled } from "./config.mjs";
+import config, { sandboxEnabled } from "../config.mjs";
 import { MAX_BODY_BYTES, readCookie } from "../api/helpers.mjs";
 import { isSecure } from "../api/auth.mjs";
 import { allow, clientIp } from "./rateLimit.mjs";
@@ -25,7 +25,7 @@ function refuse(res, status, error) {
 }
 
 // Sets req.db and req.photos to the visitor's sandbox; without one they get the read-only template and no photos.
-export default async function sandbox(req, res) {
+async function sandbox(req, res) {
   await ready;
 
   // The framework routes on this normalized path, so the raw URL must not be matched here.
@@ -69,3 +69,5 @@ export default async function sandbox(req, res) {
   req.db = tenant ? tenant.db : template;
   req.photos = tenant?.photos ?? null;
 }
+
+export default sandbox;

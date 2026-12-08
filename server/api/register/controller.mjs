@@ -3,7 +3,7 @@ import { startSession } from "@/server/api/auth";
 import { newRecoveryCode } from "@/server/database/accounts";
 import { hashPassword } from "@/server/database/password";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
-import config from "@/server/sandbox/config";
+import config from "@/server/config";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const HOUR = 60 * 60 * 1000;

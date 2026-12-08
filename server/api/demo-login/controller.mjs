@@ -1,7 +1,7 @@
 import { json, reply, methodNotAllowed } from "@/server/api/helpers";
 import { startSession } from "@/server/api/auth";
-import { DEMO_ACCOUNTS } from "@/server/database/accounts";
-import { sandboxEnabled } from "@/server/sandbox/config";
+import { DEMO_ACCOUNTS } from "@/server/database/mockData";
+import { sandboxEnabled } from "@/server/config";
 
 // One-click sign in to a seeded account, only where every visitor has a private copy.
 export default async function (req, res) {

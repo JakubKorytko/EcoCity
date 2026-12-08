@@ -5,7 +5,7 @@ import {
   findReport,
   withReportLock,
 } from "@/server/api/reportAccess";
-import config, { sandboxEnabled } from "@/server/sandbox/config";
+import config, { sandboxEnabled } from "@/server/config";
 import cleanImage from "@/server/photos/clean";
 import {
   MAX_PHOTO_BYTES,

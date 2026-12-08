@@ -1,13 +1,14 @@
 import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
 import { startSession } from "@/server/api/auth";
-import { hashPassword, verifyPassword } from "@/server/database/password";
+import {
+  DUMMY_HASH,
+  hashPassword,
+  verifyPassword,
+} from "@/server/database/password";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
-import config from "@/server/sandbox/config";
+import config from "@/server/config";
 
 const WINDOW_MS = 5 * 60 * 1000;
-
-// Verified for unknown emails so both failures take about as long.
-const DUMMY_HASH = hashPassword("no account uses this");
 
 export default async function (req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);

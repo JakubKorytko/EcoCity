@@ -1,4 +1,4 @@
-import config from "./config.mjs";
+import config from "../config.mjs";
 
 const windows = new Map();
 
@@ -13,7 +13,7 @@ function network(address) {
   return `${groups.slice(0, 4).join(":")}::/64`;
 }
 
-export function clientIp(req) {
+function clientIp(req) {
   if (config.trustProxy) {
     const forwarded = req.headers["x-forwarded-for"];
     // The last entry is the one the trusted proxy added; earlier ones come from the client.
@@ -23,7 +23,7 @@ export function clientIp(req) {
 }
 
 // Fixed window counter. Returns false once `limit` hits per `windowMs` are used up.
-export function allow(key, limit, windowMs) {
+function allow(key, limit, windowMs) {
   const now = Date.now();
   const entry = windows.get(key);
 
@@ -42,3 +42,5 @@ setInterval(() => {
     if (now >= entry.resetAt) windows.delete(key);
   }
 }, 60 * 1000).unref();
+
+export { clientIp, allow };

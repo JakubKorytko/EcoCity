@@ -1,6 +1,6 @@
 import { reply, methodNotAllowed } from "@/server/api/helpers";
 import { currentSession, getUserDetails } from "@/server/api/auth";
-import { sandboxEnabled } from "@/server/sandbox/config";
+import { sandboxEnabled } from "@/server/config";
 
 export default async function (req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);

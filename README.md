@@ -75,7 +75,7 @@ In production (`--prod`) the app can be left open to the public without moderati
 - When all sandboxes are taken, or one address holds its limit, the least recently used one is dropped to make room.
 - Requests and new sandboxes are rate limited per IP, and each sandbox database has a size cap (`507` when full).
 
-Settings are environment variables, defaults in [`server/sandbox/config.mjs`](server/sandbox/config.mjs):
+Settings are environment variables, defaults in [`server/config.mjs`](server/config.mjs):
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -92,6 +92,9 @@ Settings are environment variables, defaults in [`server/sandbox/config.mjs`](se
 | `DEMO_REGISTRATIONS_PER_HOUR` | `10` | New accounts per IP per hour |
 | `DEMO_PHOTOS_PER_TENANT` | `5` | Uploaded photos one sandbox can hold |
 | `DEMO_REAPER_MS` | `60000` | How often expired sandboxes are removed |
+| `DEMO_PASSWORD` | `password123` | Password of the seeded accounts (without sandboxes, set before the database is first created) |
+| `GEOCODER_URL` | public Nominatim search | Geocoding endpoint |
+| `GEOCODER_USER_AGENT` | EcoCity | How the app identifies itself to the geocoder |
 | `DEMO_TRUST_PROXY` | off | Set to `1` behind a reverse proxy: the client IP is the last `X-Forwarded-For` entry, and `X-Forwarded-Proto: https` marks cookies `Secure` |
 
 The compose file publishes the port on `127.0.0.1` only. With `DEMO_TRUST_PROXY=1` the app must not be reachable except through the proxy, which has to set `X-Forwarded-For`.

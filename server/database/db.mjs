@@ -2,14 +2,14 @@ import CONST from "@Piglet/misc/CONST";
 import SQLiteORM from "./SQLiteORM.mjs";
 import secureSeededAccounts from "./accounts.mjs";
 import { mockData, setupSchema } from "./helpers.mjs";
-import { sandboxEnabled } from "../sandbox/config.mjs";
+import { sandboxEnabled } from "../config.mjs";
 
 const HOUR = 60 * 60 * 1000;
 
 const db = new SQLiteORM();
 
 // The seeded file doubles as the template every sandbox is copied from.
-export const ready = (async () => {
+const ready = (async () => {
   await setupSchema(db);
   await mockData(db);
   await secureSeededAccounts(db, { sandboxEnabled, isProd: CONST.isProd });
@@ -35,8 +35,9 @@ export const ready = (async () => {
 })();
 
 // Visitors without a sandbox read the template through a handle that cannot write.
-export const template = sandboxEnabled
+const template = sandboxEnabled
   ? new SQLiteORM(undefined, { readOnly: true })
   : db;
 
+export { ready, template };
 export default db;

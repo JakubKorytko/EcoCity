@@ -1,15 +1,15 @@
 import crypto from "crypto";
 import { readCookie, reply } from "./helpers.mjs";
-import config from "../sandbox/config.mjs";
+import config from "../config.mjs";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export const SESSION_TTL_MS = DAY;
-export const REMEMBER_TTL_MS = 30 * DAY;
+const SESSION_TTL_MS = DAY;
+const REMEMBER_TTL_MS = 30 * DAY;
 
-export const SESSION_COOKIE = "session";
+const SESSION_COOKIE = "session";
 
-export const isSecure = (req) =>
+const isSecure = (req) =>
   !!req.socket.encrypted ||
   (config.trustProxy && req.headers["x-forwarded-proto"] === "https");
 
@@ -24,7 +24,7 @@ function setCookie(req, res, value, maxAgeMs) {
 }
 
 // Stores a session and puts its token in the cookie. Returns the user, or null when it could not be stored.
-export async function startSession(req, res, userId, remember = false) {
+async function startSession(req, res, userId, remember = false) {
   const ttl = remember ? REMEMBER_TTL_MS : SESSION_TTL_MS;
   const session = await generateToken(req.db, userId, ttl);
   if (!session) return null;
@@ -32,9 +32,9 @@ export async function startSession(req, res, userId, remember = false) {
   return session.user;
 }
 
-export const clearSession = (req, res) => setCookie(req, res, "", 0);
+const clearSession = (req, res) => setCookie(req, res, "", 0);
 
-export async function getUserDetails(db, userId) {
+async function getUserDetails(db, userId) {
   const [account] = await db.selectWhere("users", { id: userId });
   if (!account) return null;
   const [details = {}] = await db.selectWhere("userDetails", { id: userId });
@@ -48,7 +48,7 @@ export async function getUserDetails(db, userId) {
 }
 
 // The live session for a token, or null; an expired one is removed.
-export async function findSession(db, token) {
+async function findSession(db, token) {
   if (typeof token !== "string" || !token) return null;
   const [session] = await db.selectWhere("activeSessions", { token });
   if (!session) return null;
@@ -74,12 +74,25 @@ async function generateToken(db, userId, ttl) {
   return Number.isInteger(stored) ? { token, user } : null;
 }
 
-export const currentSession = (req) =>
+const currentSession = (req) =>
   findSession(req.db, readCookie(req, SESSION_COOKIE));
 
 // Returns the session from the cookie, or answers 401 and returns null.
-export async function requireSession(req, res) {
+async function requireSession(req, res) {
   const session = await currentSession(req);
   if (!session) reply(res, 401, { error: "Sign in to do this." });
   return session;
 }
+
+export {
+  SESSION_TTL_MS,
+  REMEMBER_TTL_MS,
+  SESSION_COOKIE,
+  isSecure,
+  startSession,
+  clearSession,
+  getUserDetails,
+  findSession,
+  currentSession,
+  requireSession,
+};

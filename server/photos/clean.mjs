@@ -123,7 +123,7 @@ function cleanWebp(data) {
 }
 
 // The type is decided by the bytes, never by a file name or header. Returns null for anything else.
-export default function cleanImage(data) {
+function cleanImage(data) {
   let ext = null;
   let cleaned = null;
 
@@ -144,3 +144,5 @@ export default function cleanImage(data) {
 
   return cleaned ? { ext, data: cleaned } : null;
 }
+
+export default cleanImage;

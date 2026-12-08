@@ -1,5 +1,5 @@
 import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
-import { QUESTIONS } from "@/server/database/accounts";
+import { QUESTIONS } from "@/server/database/mockData";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
 
 // Which proof a reset needs. Unknown emails look like ordinary accounts.

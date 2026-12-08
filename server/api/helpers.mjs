@@ -1,4 +1,4 @@
-export const MAX_BODY_BYTES = 100 * 1024;
+const MAX_BODY_BYTES = 100 * 1024;
 
 // NUL cannot be stored through the sqlite3 CLI, so a body carrying it counts as unreadable.
 function rejectNul(key, value) {
@@ -76,4 +76,5 @@ export {
   toId,
   paginate,
   readCookie,
+  MAX_BODY_BYTES,
 };

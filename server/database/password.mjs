@@ -18,7 +18,11 @@ function verifyPassword(password, stored) {
     return crypto.timingSafeEqual(newHash, storedHash);
 }
 
+// Checked when there is no real hash, so a missing account costs the same time as a wrong password.
+const DUMMY_HASH = hashPassword(crypto.randomUUID());
+
 export {
+    DUMMY_HASH,
     hashPassword,
     verifyPassword
 }

@@ -21,7 +21,7 @@
 </content>
 
 <script>
-  const STATUSES = ["New", "Pending", "Resolved", "Rejected"];
+  import { STATUSES } from "/modules/statuses.pig";
 
   const { data } = $attrs;
   const { report, user } = data ?? {};

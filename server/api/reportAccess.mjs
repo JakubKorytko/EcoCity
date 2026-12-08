@@ -4,7 +4,7 @@ import { requireSession } from "@/server/api/auth";
 const locks = new WeakMap();
 
 // Runs changes to one report's photo and row one after another, so no file is left unreferenced.
-export function withReportLock(db, id, task) {
+function withReportLock(db, id, task) {
   const pending = locks.get(db) ?? new Map();
   locks.set(db, pending);
 
@@ -15,14 +15,14 @@ export function withReportLock(db, id, task) {
   return result;
 }
 
-export async function findReport(db, value) {
+async function findReport(db, value) {
   const id = toId(value);
   const [report] = id === null ? [] : await db.selectWhere("reports", { id });
   return report;
 }
 
 // The session, the report and the user's rights over it; null once a reply has been sent.
-export async function authorize(req, res, reportId) {
+async function authorize(req, res, reportId) {
   const session = await requireSession(req, res);
   if (!session) return null;
 
@@ -42,3 +42,5 @@ export async function authorize(req, res, reportId) {
 
   return { session, report, isAdmin };
 }
+
+export { withReportLock, findReport, authorize };

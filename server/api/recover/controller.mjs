@@ -1,5 +1,9 @@
 import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
-import { hashPassword, verifyPassword } from "@/server/database/password";
+import {
+  DUMMY_HASH,
+  hashPassword,
+  verifyPassword,
+} from "@/server/database/password";
 import {
   newRecoveryCode,
   normalizeAnswers,
@@ -8,8 +12,6 @@ import {
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
 
 const WINDOW_MS = 15 * 60 * 1000;
-
-const DUMMY_HASH = hashPassword("no account uses this");
 
 export default async function (req, res) {
   if (req.method !== "POST") return methodNotAllowed(res, ["POST"]);

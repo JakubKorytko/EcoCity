@@ -4,13 +4,25 @@ const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
 // Dev mode reloads modules on every request, which would drop the sandboxes, so it uses the one shared database.
-export const sandboxEnabled = process.env.DEMO_SANDBOX
+const sandboxEnabled = process.env.DEMO_SANDBOX
   ? process.env.DEMO_SANDBOX === "1"
   : CONST.isProd;
 
 const env = (name, fallback) => Number(process.env[name] ?? fallback);
 
-export default {
+const config = {
+  // The password of the seeded accounts wherever they can be signed in to.
+  demoPassword: process.env.DEMO_PASSWORD || "password123",
+
+  geocoder: {
+    url:
+      process.env.GEOCODER_URL || "https://nominatim.openstreetmap.org/search",
+    // Nominatim asks every application to identify itself.
+    userAgent:
+      process.env.GEOCODER_USER_AGENT ||
+      "EcoCity/0.0.1 (github.com/JakubKorytko/EcoCity)",
+  },
+
   // Live sandboxes, each one backed by its own sqlite3 process.
   maxTenants: env("DEMO_MAX_TENANTS", 25),
   tenantIdleMs: env("DEMO_TENANT_IDLE_MS", HOUR),
@@ -33,3 +45,6 @@ export default {
   trustProxy: process.env.DEMO_TRUST_PROXY === "1",
   reaperMs: env("DEMO_REAPER_MS", MINUTE),
 };
+
+export { sandboxEnabled };
+export default config;

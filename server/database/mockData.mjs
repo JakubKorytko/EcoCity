@@ -1,6 +1,16 @@
+import config from "@/server/config";
 import { hashPassword } from "@/server/database/password";
 
-export const DEMO_PASSWORD = "password123";
+const DEMO_ACCOUNTS = {
+  resident: "test@user.com",
+  admin: "test3@user.com",
+};
+
+// Deliberately obvious: they guard seeded accounts of a demo, whose password is public too.
+const QUESTIONS = [
+  { question: "What is the capital of France?", answer: "Paris" },
+  { question: "Which continent is Egypt on?", answer: "Africa" },
+];
 
 const mockData = {
   roles: [
@@ -107,23 +117,23 @@ const mockData = {
     {
       id: 0,
       email: "test@user.com",
-      password: hashPassword(DEMO_PASSWORD),
+      password: hashPassword(config.demoPassword),
     },
     {
       id: 1,
       email: "test2@user.com",
-      password: hashPassword(DEMO_PASSWORD),
+      password: hashPassword(config.demoPassword),
     },
     {
       id: 2,
       email: "test3@user.com",
-      password: hashPassword(DEMO_PASSWORD),
+      password: hashPassword(config.demoPassword),
       role: "admin", // Mocking an admin user
     },
     {
       id: 3,
       email: "test4@user.com",
-      password: hashPassword(DEMO_PASSWORD),
+      password: hashPassword(config.demoPassword),
     },
   ],
   statusHistory: [
@@ -226,4 +236,5 @@ const mockData = {
   ],
 };
 
+export { DEMO_ACCOUNTS, QUESTIONS };
 export default mockData;

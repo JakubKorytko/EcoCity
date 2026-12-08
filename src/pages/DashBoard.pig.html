@@ -12,10 +12,6 @@
             <input type="search" placeholder="Search reports..." />
             <select aria-label="Status filter">
               <option value="">Any Status</option>
-              <option>New</option>
-              <option>Pending</option>
-              <option>Resolved</option>
-              <option>Rejected</option>
             </select>
           </div>
         </div>
@@ -114,6 +110,8 @@
 <script>
   import { filterReports, pageOf } from "/modules/helpers.pig";
 
+  import { STATUSES } from "/modules/statuses.pig";
+
   $H.observe("reports");
   $H.observe("user");
 
@@ -128,6 +126,11 @@
   const search = $element("input[type='search']");
   const status = $element("select");
   const footer = $element("PaginationFooter");
+
+  // The script re-runs, so the options are added only once.
+  if (status.options.length === 1) {
+    status.append(...STATUSES.map((name) => new Option(name)));
+  }
 
   // pass() is applied only when this script runs, so handlers hand children their data directly.
   const show = (child, view) => {
