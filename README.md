@@ -1,14 +1,25 @@
-<img src="./src/public/images/favicon.svg" alt="EcoCity Logo" width="100" height="100" />
+<div align="center">
+
+<img src="./src/public/images/favicon.svg" alt="EcoCity logo" width="96" height="96" />
 
 # EcoCity
 
-EcoCity is a web application for reporting and monitoring environmental issues: pollution, illegal dumping and other
-problems in a neighbourhood. Residents submit reports with a photo and a place on the map, discuss them in comments,
-and an administrator moves them through a status timeline until they are resolved.
+**Report environmental problems in your city and follow them until they are fixed.**
 
-It runs as a public demo: every visitor gets a private, short-lived copy of the data, so nothing anyone writes is seen by others
-(see [Demo mode](#demo-mode)). It is built on a small custom framework, [PigletJS](https://www.npmjs.com/package/pigletjs),
-with no bundler and no `node_modules`, and on SQLite.
+[![License: MIT](https://img.shields.io/badge/license-MIT-1f6b4b)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%E2%89%A520-1f6b4b)](https://nodejs.org)
+[![Built with PigletJS](https://img.shields.io/badge/built%20with-PigletJS-ff6a1a)](https://www.npmjs.com/package/pigletjs)
+
+[Live demo](https://ecocity.korytko.dev/) | [Features](#features) | [Run it](#run-it) | [Demo mode](#demo-mode) | [API](#api-endpoints)
+
+<img src="docs/home.png" alt="The EcoCity home page" width="720">
+
+</div>
+
+- **Residents** report pollution, illegal dumping and similar problems with a photo and a place on the map, and discuss them in comments.
+- **Administrators** move each report through New, Pending and Resolved, and the history is shown as a timeline.
+- **Every visitor gets a private sandbox** of the data that disappears after an hour, so the demo is safe to leave open to the public.
+- **No bundler and no `node_modules`**: it runs on [PigletJS](https://www.npmjs.com/package/pigletjs), a small framework of web components, with Node.js and SQLite.
 
 ## Features
 
@@ -21,7 +32,7 @@ with no bundler and no `node_modules`, and on SQLite.
 - **Profile**: Change your name, photo (drag and drop works) or email; changing the email needs your recovery code
 - **Demo sandboxes**: In production every visitor gets a private, short-lived copy of the data (see [Demo mode](#demo-mode))
 
-## Installation
+## Run it
 
 ### With Docker
 
@@ -80,7 +91,10 @@ In production (`--prod`) the app can be left open to the public without moderati
 - When all sandboxes are taken, or one address holds its limit, the least recently used one is dropped to make room.
 - Requests and new sandboxes are rate limited per IP, and each sandbox database has a size cap (`507` when full).
 
-Settings are environment variables, defaults in [`server/config.mjs`](server/config.mjs):
+Settings are environment variables (a `.env` file works too, see `.env.example`), defaults in [`server/config.mjs`](server/config.mjs):
+
+<details>
+<summary>All settings</summary>
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -103,6 +117,8 @@ Settings are environment variables, defaults in [`server/config.mjs`](server/con
 | `SUGGESTER_KEY` | none | Geoapify key for place suggestions; without it the free Photon service is used, which is slower |
 | `SUGGESTER_URL` | Geoapify autocomplete | Endpoint the key belongs to |
 | `DEMO_TRUST_PROXY` | off | Set to `1` behind a reverse proxy: the client IP is the last `X-Forwarded-For` entry, and `X-Forwarded-Proto: https` marks cookies `Secure` |
+
+</details>
 
 The compose file publishes the port on `127.0.0.1` only. With `DEMO_TRUST_PROXY=1` the app must not be reachable except through the proxy, which has to set `X-Forwarded-For`.
 
@@ -130,22 +146,25 @@ Development mode reloads modules on every request, so sandboxes would not surviv
 
 ```
 ecocity/
-├── server/               # Server-side code
-│   ├── api/              # API endpoints
-│   ├── database/         # Database setup and ORM
-│   ├── photos/           # Image cleaning and storage
-│   ├── sandbox/          # Per-visitor sandboxes, rate limiting
-│   └── index.mjs         # Server entry point
-├── src/                  # Client-side code
-│   ├── components/       # UI components
-│   ├── pages/            # Pages
-│   ├── public/           # Public assets
-│   ├── modules/          # JavaScript modules
-│   └── App.pig.html      # Routing entry point
-└── Pig.html              # Main HTML file
+|-- server/               # Server-side code
+|   |-- api/              # API endpoints
+|   |-- database/         # Database setup and ORM
+|   |-- photos/           # Image cleaning and storage
+|   |-- sandbox/          # Per-visitor sandboxes, rate limiting
+|   `-- index.mjs         # Server entry point
+|-- src/                  # Client-side code
+|   |-- components/       # UI components
+|   |-- pages/            # Pages
+|   |-- public/           # Public assets
+|   |-- modules/          # JavaScript modules
+|   `-- App.pig.html      # Routing entry point
+`-- Pig.html              # Main HTML file
 ```
 
 ## API Endpoints
+
+<details>
+<summary>All endpoints</summary>
 
 - `GET /api/reports` - Get all reports
 - `POST /api/reports` - Create a report (signed in)
@@ -166,6 +185,9 @@ ecocity/
 - `POST /api/recover` - Set a new password with a recovery code or security answers
 - `POST /api/logout` - End a user session
 - `POST /api/session` - Whether sandboxes are on, and the signed-in user if any
+- `GET /api/places?q=` - Place suggestions for the location field (signed in)
+
+</details>
 
 ## Technologies
 
