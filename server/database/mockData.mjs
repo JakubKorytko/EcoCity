@@ -12,6 +12,36 @@ const QUESTIONS = [
   { question: "Which continent is Egypt on?", answer: "Africa" },
 ];
 
+const HOUR = 1000 * 60 * 60;
+
+// Extra reports so the list spans more than one page; ids continue after the hand-written ones.
+// [title, description, status, hours ago, author, city, latitude, longitude]
+const MORE_REPORTS = [
+  ["Overflowing Bins at Main Square", "Public bins have not been emptied for days and litter is blowing around the square.", "New", 3, 1, "Main Square, Krakow", 50.0617, 19.9373],
+  ["Oil Stain on Vistula Bank", "A large oil slick is visible along the river bank near the footbridge.", "Pending", 8, 2, "Kazimierz, Krakow", 50.0497, 19.9445],
+  ["Burning Waste Behind Allotments", "Smoke and a strong plastic smell from waste being burnt behind the allotment gardens.", "New", 14, 3, "Nikiszowiec, Katowice", 50.2397, 19.0948],
+  ["Dead Fish in the Pond", "Dozens of dead fish floating in the pond, the water looks cloudy and green.", "Pending", 20, 0, "Malta Lake, Poznan", 52.4030, 16.9770],
+  ["Construction Dust Over the Street", "Dust from a demolition site covers cars and windows in the whole block.", "Resolved", 30, 1, "Podgorze, Krakow", 50.0432, 19.9514],
+  ["Illegal Dump in the Forest", "Old tyres and furniture left on a forest track by the road.", "New", 36, 2, "Kabaty Forest, Warsaw", 52.1300, 21.0700],
+  ["Sewage Smell near the Playground", "Persistent sewage smell around the playground, children avoid it.", "Pending", 44, 3, "Oliwa, Gdansk", 54.4100, 18.5600],
+  ["Noise and Fumes from Night Works", "Diesel generators run all night next to apartment buildings.", "New", 52, 0, "Czyzyny, Krakow", 50.0678, 20.0187],
+  ["Broken Glass on the Cycle Path", "Glass spread along 50 metres of the cycle path, dangerous for riders and dogs.", "Resolved", 60, 1, "Blonia, Krakow", 50.0613, 19.9137],
+  ["Foam on the River", "White foam gathers below the weir and does not dissolve.", "Pending", 70, 2, "Slodowa Island, Wroclaw", 51.1130, 17.0480],
+  ["Abandoned Car with Leaking Fluids", "A wreck has stood here for months and leaves dark fluid on the grass.", "New", 80, 3, "Piotrkowska Street, Lodz", 51.7592, 19.4560],
+  ["Overgrown Dumping Spot by the Rail", "Bags of rubbish thrown over the fence are piling up by the railway embankment.", "New", 90, 0, "Plaszow, Krakow", 50.0364, 19.9632],
+  ["Chemical Smell from the Laundry", "Strong chemical smell comes out of a vent at street level in the evenings.", "Pending", 100, 1, "Old Town, Warsaw", 52.2497, 21.0122],
+  ["Litter after the Open Air Event", "The meadow was left full of cups and packaging after the weekend event.", "Resolved", 110, 2, "Park Jordana, Krakow", 50.0585, 19.9134],
+  ["Leaking Waste Container", "A container for liquid waste leaks onto the pavement next to the market.", "New", 120, 3, "Hala Targowa, Gdansk", 54.3490, 18.6460],
+  ["Smoke from Chimneys in the Cold", "Several houses burn rubbish in their stoves, the smog hangs over the street.", "Pending", 130, 0, "Swoszowice, Krakow", 49.9984, 19.9399],
+];
+
+// Status changes a seeded report went through to reach its status.
+const STEPS_TO = {
+  New: [],
+  Pending: ["Pending"],
+  Resolved: ["Pending", "Resolved"],
+};
+
 const mockData = {
   roles: [
     {
@@ -40,6 +70,12 @@ const mockData = {
       city: "Vistula Boulevards, Warsaw",
     },
     { id: 3, latitude: 50.0603, longitude: 19.9003, city: "Rudawa, Krakow" },
+    ...MORE_REPORTS.map(([, , , , , city, latitude, longitude], index) => ({
+      id: 4 + index,
+      latitude,
+      longitude,
+      city,
+    })),
   ],
   userDetails: [
     {
@@ -112,6 +148,19 @@ const mockData = {
       authorId: 3,
       image: "/public/images/reports/report_3.png",
     },
+    ...MORE_REPORTS.map(
+      ([title, description, status, hoursAgo, authorId], index) => ({
+        id: 4 + index,
+        title,
+        description,
+        status,
+        createdAt: Date.now() - HOUR * hoursAgo,
+        updatedAt: status === "New" ? null : Date.now() - HOUR * (hoursAgo - 2),
+        geoLocationId: 4 + index,
+        authorId,
+        image: "/public/images/reports/placeholder.png",
+      }),
+    ),
   ],
   users: [
     {
@@ -158,6 +207,15 @@ const mockData = {
       changedBy: 2,
       changedAt: Date.now() - 1000 * 60 * 60 * 2,
     },
+    ...MORE_REPORTS.flatMap(([, , status, hoursAgo], index) =>
+      STEPS_TO[status].map((step, position) => ({
+        id: 100 + index * 2 + position,
+        reportId: 4 + index,
+        status: step,
+        changedBy: 2,
+        changedAt: Date.now() - HOUR * (hoursAgo - 1 - position),
+      })),
+    ),
   ],
   activeSessions: [],
   comments: [
