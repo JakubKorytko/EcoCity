@@ -1,0 +1,57 @@
+@import "/public/styles/globals.css";
+
+:host {
+  display: block;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+aside {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  margin-top: 24px;
+  padding: 24px 32px;
+  border: 1px solid #e4dfd0;
+  border-radius: 8px;
+  background:
+    url("/public/images/contours-light.svg") center / cover no-repeat,
+    #fbf9f2;
+
+  svg {
+    flex: none;
+    width: 200px;
+    height: auto;
+  }
+
+  h4,
+  p {
+    margin: 0;
+  }
+
+  p {
+    max-width: 52ch;
+    margin-top: 8px;
+    color: #46554c;
+  }
+
+  NavLink {
+    display: inline-block;
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  aside {
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    text-align: center;
+
+    svg {
+      width: 160px;
+    }
+  }
+}
