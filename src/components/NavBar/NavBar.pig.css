@@ -69,6 +69,7 @@ NavLink.active:not(header *) {
   width: 48px;
   height: 48px;
   border-radius: 9999px;
+  object-fit: cover;
 }
 
 .avatar,
