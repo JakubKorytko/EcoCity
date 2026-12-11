@@ -268,14 +268,16 @@
   const emailChanged = () =>
     email.value.trim().toLowerCase() !== $H.user.email.toLowerCase();
 
+  const shownPhoto = () => {
+    if (staged()) return form.previewUrl;
+    if (removing()) return PLACEHOLDER;
+    return savedPhoto();
+  };
+
   // The preview shows the choice as the photo will look once saved.
   const refresh = () => {
-    avatar.src = staged()
-      ? form.previewUrl
-      : removing()
-        ? PLACEHOLDER
-        : savedPhoto();
-    remove.hidden = staged() ? false : removing() || !hasPhoto();
+    avatar.src = shownPhoto();
+    remove.hidden = !staged() && (removing() || !hasPhoto());
     codeField.hidden = !emailChanged();
 
     const changed =
