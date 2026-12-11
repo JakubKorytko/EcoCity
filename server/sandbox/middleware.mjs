@@ -54,7 +54,11 @@ async function sandbox(req, res) {
 
   if (!tenant && req.method === "POST" && SANDBOX_STARTERS.has(route)) {
     if (!allow(`new:${ip}`, config.newTenantsPerHour, 60 * 60 * 1000)) {
-      return refuse(res, 429, "Too many new demo accounts from this address.");
+      return refuse(
+        res,
+        429,
+        "Too many new demo sessions from this address. Try again in a while.",
+      );
     }
 
     tenant = await createTenant(databasePath, ip);
