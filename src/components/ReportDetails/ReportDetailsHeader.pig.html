@@ -103,6 +103,16 @@
     badge.className = "status-picker";
     badge.replaceChildren(select);
 
+    // On a closed select the arrows and typing would change the status at once, so they open the list instead.
+    select.onkeydown = (event) => {
+      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+        event.preventDefault();
+        select.showPicker?.();
+      } else if (event.key.length === 1 && event.key !== " ") {
+        event.preventDefault();
+      }
+    };
+
     select.onchange = async () => {
       const status = select.value;
       select.disabled = true;
