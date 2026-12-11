@@ -107,8 +107,29 @@ NavLink.active:not(header *) {
   }
 
   :host nav {
+    position: relative;
     flex-wrap: wrap;
     row-gap: 10px;
+  }
+
+  :host nav header {
+    display: flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  .avatar,
+  :host .logout {
+    position: absolute;
+    top: 0;
+  }
+
+  :host .logout {
+    right: 0;
+  }
+
+  .avatar {
+    right: 44px;
   }
 
   :host nav main {
