@@ -24,8 +24,13 @@
               name="location"
               maxlength="100"
               required
+              autocomplete="off"
+              role="combobox"
+              aria-expanded="false"
+              aria-controls="suggestions"
               placeholder="Street, district or place and city"
             />
+            <ul id="suggestions" role="listbox" hidden></ul>
           </div>
         </div>
         <div>
@@ -166,6 +171,39 @@
 
     input {
       padding-left: 34px;
+    }
+  }
+
+  #suggestions {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid #e4dfd0;
+    border-radius: 8px;
+    background: #fffdf8;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+
+    &[hidden] {
+      display: none;
+    }
+
+    li {
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 20px;
+      cursor: pointer;
+
+      &.active,
+      &:hover {
+        background: #eef3e8;
+      }
     }
   }
 
@@ -358,6 +396,93 @@
   }
   count();
 
+  // Suggestions for the location; a picked one also supplies the coordinates.
+  const place = $element("#location");
+  const list = $element("#suggestions");
+  const DEBOUNCE_MS = 300;
+  let shown = [];
+  let active = -1;
+
+  const closeList = () => {
+    shown = [];
+    active = -1;
+    list.hidden = true;
+    list.replaceChildren();
+    place.setAttribute("aria-expanded", "false");
+  };
+
+  const highlight = (index) => {
+    active = index;
+    [...list.children].forEach((item, i) =>
+      item.classList.toggle("active", i === index),
+    );
+  };
+
+  const pick = (suggestion) => {
+    place.value = suggestion.label;
+    place.picked = suggestion;
+    closeList();
+  };
+
+  const showList = (suggestions) => {
+    closeList();
+    if (!suggestions.length) return;
+    shown = suggestions;
+    list.replaceChildren(
+      ...suggestions.map((suggestion, index) => {
+        const item = document.createElement("li");
+        item.setAttribute("role", "option");
+        item.textContent = suggestion.label;
+        // mousedown fires before the input loses focus, which would close the list first.
+        item.onmousedown = (event) => {
+          event.preventDefault();
+          pick(suggestion);
+        };
+        item.onmouseenter = () => highlight(index);
+        return item;
+      }),
+    );
+    list.hidden = false;
+    place.setAttribute("aria-expanded", "true");
+  };
+
+  place.oninput = () => {
+    place.picked = null;
+    clearTimeout(place.timer);
+    const query = place.value.trim();
+    // A reply that arrives after newer typing is dropped.
+    const request = (place.request = (place.request ?? 0) + 1);
+    if (query.length < 3) return closeList();
+
+    place.timer = setTimeout(async () => {
+      try {
+        const response = await $api(
+          `/places?q=${encodeURIComponent(query)}`,
+          { method: "GET" },
+        );
+        if (!response.ok || place.request !== request) return;
+        showList(await response.json());
+      } catch {
+        // Typing the place by hand still works without suggestions.
+      }
+    }, DEBOUNCE_MS);
+  };
+
+  place.onkeydown = (event) => {
+    if (list.hidden) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      highlight((active + step + shown.length) % shown.length);
+    } else if (event.key === "Enter" && active >= 0) {
+      event.preventDefault();
+      pick(shown[active]);
+    } else if (event.key === "Escape") {
+      closeList();
+    }
+  };
+  place.onblur = closeList;
+
   // The choice lives on the drop zone, so it survives the script running again.
   const zone = $element(".dropzone");
   const input = $element("#photo");
@@ -457,7 +582,12 @@
         body: JSON.stringify({
           ...(editing && { id: editing.id }),
           title: $element("#title").value,
-          location: $element("#location").value,
+          location: place.value,
+          // Coordinates only count while the text is still the picked suggestion.
+          ...(place.picked?.label === place.value && {
+            latitude: place.picked.latitude,
+            longitude: place.picked.longitude,
+          }),
           description: $element("#description").value,
         }),
       });

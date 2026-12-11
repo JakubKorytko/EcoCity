@@ -1,5 +1,12 @@
 import CONST from "@Piglet/misc/CONST";
 
+// Values from a .env file in the working directory; variables already set win over it.
+try {
+  process.loadEnvFile();
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
@@ -17,6 +24,12 @@ const config = {
   geocoder: {
     url:
       process.env.GEOCODER_URL || "https://nominatim.openstreetmap.org/search",
+    // Tried first when a key is set; Photon, which needs none, answers otherwise.
+    suggestUrl:
+      process.env.SUGGESTER_URL || "https://api.geoapify.com/v1/geocode/autocomplete",
+    suggestKey: process.env.SUGGESTER_KEY || "",
+    // Photon is built for search as you type, which the Nominatim policy forbids.
+    fallbackSuggestUrl: "https://photon.komoot.io/api/",
     // Nominatim asks every application to identify itself.
     userAgent:
       process.env.GEOCODER_USER_AGENT ||

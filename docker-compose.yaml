@@ -3,6 +3,10 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+    # Optional settings and keys; see .env.example.
+    env_file:
+      - path: .env
+        required: false
     ports:
       # Reached only from this machine, where the reverse proxy runs.
       - "127.0.0.1:2137:2137"

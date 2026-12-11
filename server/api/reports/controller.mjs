@@ -36,7 +36,21 @@ const full = (res) => reply(res, 507, { error: "This demo sandbox is full." });
 // One address cannot take up the whole shared geocoding queue.
 const GEOCODES_PER_MINUTE = 10;
 
-async function coordinatesOf(req, place) {
+// Coordinates the form got from a place suggestion, or null when none were sent.
+function pickedCoordinates({ latitude, longitude }) {
+  const picked = { latitude: Number(latitude), longitude: Number(longitude) };
+  const valid =
+    typeof latitude === "number" &&
+    typeof longitude === "number" &&
+    Math.abs(picked.latitude) <= 90 &&
+    Math.abs(picked.longitude) <= 180;
+  return valid ? picked : null;
+}
+
+async function coordinatesOf(req, place, body) {
+  const picked = pickedCoordinates(body);
+  if (picked) return picked;
+
   const ip = clientIp(req);
   const allowed =
     !sandboxEnabled ||
@@ -88,7 +102,7 @@ async function createReport(req, res) {
   if (error) return reply(res, 400, { error });
 
   const geoLocationId = await req.db.insertInto("geoLocations", {
-    ...(await coordinatesOf(req, location)),
+    ...(await coordinatesOf(req, location, body)),
     city: location,
   });
   if (!Number.isInteger(geoLocationId)) return full(res);
@@ -166,7 +180,7 @@ async function updateReport(req, res) {
     const [geo] = await req.db.selectWhere("geoLocations", where);
     // A place saved without coordinates is looked up again.
     if (geo && (geo.city !== city || !geo.latitude)) {
-      const moved = { city, ...(await coordinatesOf(req, city)) };
+      const moved = { city, ...(await coordinatesOf(req, city, body)) };
       if (!(await req.db.updateWhere("geoLocations", moved, where))) {
         return full(res);
       }

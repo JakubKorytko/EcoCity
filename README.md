@@ -95,6 +95,8 @@ Settings are environment variables, defaults in [`server/config.mjs`](server/con
 | `DEMO_PASSWORD` | `password123` | Password of the seeded accounts (without sandboxes, set before the database is first created) |
 | `GEOCODER_URL` | public Nominatim search | Geocoding endpoint |
 | `GEOCODER_USER_AGENT` | EcoCity | How the app identifies itself to the geocoder |
+| `SUGGESTER_KEY` | none | Geoapify key for place suggestions; without it the free Photon service is used, which is slower |
+| `SUGGESTER_URL` | Geoapify autocomplete | Endpoint the key belongs to |
 | `DEMO_TRUST_PROXY` | off | Set to `1` behind a reverse proxy: the client IP is the last `X-Forwarded-For` entry, and `X-Forwarded-Proto: https` marks cookies `Secure` |
 
 The compose file publishes the port on `127.0.0.1` only. With `DEMO_TRUST_PROXY=1` the app must not be reachable except through the proxy, which has to set `X-Forwarded-For`.
