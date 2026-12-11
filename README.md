@@ -2,9 +2,13 @@
 
 # EcoCity
 
-EcoCity is a web application for reporting and monitoring environmental issues. It allows users to submit reports about pollution,
-illegal dumping, and other environmental concerns,
-and engage with the community through comments and discussions.
+EcoCity is a web application for reporting and monitoring environmental issues: pollution, illegal dumping and other
+problems in a neighbourhood. Residents submit reports with a photo and a place on the map, discuss them in comments,
+and an administrator moves them through a status timeline until they are resolved.
+
+It runs as a public demo: every visitor gets a private, short-lived copy of the data, so nothing anyone writes is seen by others
+(see [Demo mode](#demo-mode)). It is built on a small custom framework, [PigletJS](https://www.npmjs.com/package/pigletjs),
+with no bundler and no `node_modules`, and on SQLite.
 
 ## Features
 
@@ -13,7 +17,8 @@ and engage with the community through comments and discussions.
 - **Search and filters**: Search, status and "this week" filters, ten reports per page
 - **Administration**: An admin can change the status of any report, with the history shown on the report page
 - **Community Engagement**: Comment on reports and collaborate on solutions
-- **Geolocation**: The location text is looked up in OpenStreetMap Nominatim and shown on an embedded map
+- **Geolocation**: Place suggestions while typing, coordinates for the report and an embedded OpenStreetMap map (see [Photos and location](#photos-and-location))
+- **Profile**: Change your name, photo (drag and drop works) or email; changing the email needs your recovery code
 - **Demo sandboxes**: In production every visitor gets a private, short-lived copy of the data (see [Demo mode](#demo-mode))
 
 ## Installation
@@ -35,7 +40,7 @@ and engage with the community through comments and discussions.
 
 ### Without Docker
 
-**Prerequisites:** - Node.js (v20 or higher) - SQLite3
+**Prerequisites:** Node.js (v20 or higher) and SQLite3.
 
 1. Clone the repository:
 
@@ -117,7 +122,9 @@ Development mode reloads modules on every request, so sandboxes would not surviv
 
 - One photo per report: JPEG, PNG or WebP, up to 2 MB. The browser shrinks it before sending and the server decides the type from the bytes and strips metadata.
 - Photos are stored with the visitor's sandbox and deleted with it. Without sandboxes they go to `server/database/photos/`; keep it with the database file. The compose file mounts no volume, so add one if that data has to survive the container.
-- The location text of a report is sent to [Nominatim](https://nominatim.openstreetmap.org/) to find coordinates, and the report page loads a map from openstreetmap.org. A place that is not found has no map and no distance.
+- While you type a place, the text is sent through this server to [Geoapify](https://www.geoapify.com/) (when `SUGGESTER_KEY` is set) or, as a fallback, to the public [Photon](https://photon.komoot.io/) service, which returns suggestions. Results are cached, and requests are debounced and rate limited. A suggestion you pick supplies the coordinates directly.
+- A place typed by hand is sent to [Nominatim](https://nominatim.openstreetmap.org/) to find coordinates. Nothing else about the visitor is sent to these services.
+- The report page loads a map from openstreetmap.org inside a sandboxed iframe. A place that is not found has no map and no distance.
 
 ## Project Structure
 
@@ -137,10 +144,6 @@ ecocity/
 │   └── App.pig.html      # Routing entry point
 └── Pig.html              # Main HTML file
 ```
-
-## Database Schema
-
-![Database Schema](./server/database/ERD.png)
 
 ## API Endpoints
 
@@ -170,7 +173,7 @@ ecocity/
 - **Backend**: Node.js with custom server implementation
 - **Database**: SQLite with custom ORM
 - **Authentication**: HttpOnly session cookie
-- **Geolocation**: OpenStreetMap Nominatim and embedded maps
+- **Geolocation**: Geoapify and Photon (suggestions), OpenStreetMap Nominatim (geocoding) and embedded maps
 
 ## Security
 
