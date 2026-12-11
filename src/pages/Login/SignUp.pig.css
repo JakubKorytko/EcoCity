@@ -1,0 +1,107 @@
+  @import "/public/styles/signinout.pig.css";
+
+  main {
+    width: min(450px, 92vw);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  form {
+    display: flex;
+    flex-direction: column;
+
+    section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      > div {
+        display: flex;
+        flex-direction: row;
+        gap: 16px;
+
+        > div {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+
+          > input {
+            width: 100%;
+          }
+        }
+      }
+    }
+  }
+
+  .demo-note {
+    padding: 10px 12px;
+    border-left: 3px solid #e9a23b;
+    border-radius: 4px;
+    background: #fbf3e0;
+    color: #46554c;
+    font-size: 13px;
+    line-height: 18px;
+    text-align: left;
+  }
+
+  .recovery {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+
+    &[hidden] {
+      display: none;
+    }
+
+    code {
+      padding: 14px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      user-select: all;
+    }
+  }
+
+  header > p[hidden],
+  form[hidden] {
+    display: none;
+  }
+
+  #password,
+  #confirm-password {
+    padding-right: 40px;
+  }
+
+  div:has(.eye) {
+    position: relative;
+  }
+
+  div:has(.create-acc) {
+    margin-top: 16px;
+    color: #fffdf8;
+    position: relative;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    width: 100%;
+
+    button {
+      width: 100%;
+    }
+
+    img {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      left: 15px;
+    }
+  }

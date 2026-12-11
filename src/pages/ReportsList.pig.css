@@ -1,0 +1,77 @@
+  @import "/public/styles/globals.css";
+
+  :host {
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    main {
+      width: 100%;
+      padding: 50px 0;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: center;
+
+      > section {
+        display: flex;
+        flex-direction: column;
+        gap: 32px;
+        width: var(--container);
+
+        @media (max-width: 800px) {
+          width: var(--container);
+        }
+
+        > div {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 10px;
+          align-items: center;
+        }
+
+        section:first-of-type {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: wrap;
+        }
+
+        section:nth-of-type(2) {
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+        }
+      }
+    }
+  }
+
+  select {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fffdf8;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  .week[aria-pressed="true"] {
+    background: #1f6b4a;
+    color: #fffdf8;
+  }
+
+  .no-match {
+    color: #46554c;
+    text-align: center;
+  }
+
+  .no-match[hidden] {
+    display: none;
+  }
+
+  input[type="search"] {
+    flex: unset;
+    align-self: unset;
+  }

@@ -51,110 +51,13 @@
   </main>
 </content>
 
-<style>
-  @import "/public/styles/signinout.pig.css";
-
-  main {
-    width: min(450px, 92vw);
-  }
-
-  p {
-    margin: 0;
-  }
-
-  form {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-
-  form {
-    section {
-      &:first-of-type {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
-
-      &:nth-of-type(2) {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-
-        > div {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-        }
-      }
-    }
-  }
-
-  .demo {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding-top: 16px;
-    border-top: 1px solid var(--line);
-    color: #46554c;
-    font-size: 14px;
-    text-align: center;
-
-    &[hidden] {
-      display: none;
-    }
-
-    > div {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    button {
-      flex: 1;
-    }
-  }
-
-  div:has(#password),
-  div:has(#signIn) {
-    position: relative;
-    align-self: stretch;
-    display: flex;
-  }
-
-  div:has(#signIn) {
-    margin-top: 12px;
-  }
-
-  #signIn {
-    width: 100%;
-  }
-
-  #password {
-    padding-right: 40px;
-  }
-
-  div:has(#signIn) img {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-  }
-
-  div:has(#signIn) img {
-    left: 15px;
-  }
-</style>
-
 <script>
-  import { transition } from "/modules/helpers.pig";
+  import { transition, toast } from "/modules/helpers.pig";
 
   $B.isPasswordVisible = false;
 
   $H.observe("demo");
   $element(".demo").hidden = !$H.demo;
-
-  const toast = (type, title, message) =>
-    window.ecoCityToastManager.show({ type, title, message });
 
   let busy = false;
 

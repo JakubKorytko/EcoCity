@@ -1,0 +1,244 @@
+  @import "/public/styles/globals.css";
+
+  :host {
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  main {
+    display: flex;
+    justify-content: center;
+    padding: 50px 0;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas:
+      "fields side"
+      "actions side";
+    grid-template-rows: auto 1fr;
+    gap: 24px 40px;
+    width: var(--container);
+    padding: 32px;
+    border-radius: 8px;
+    border: 1px solid #e4dfd0;
+    background: #fffdf8;
+  }
+
+  form,
+  form > div,
+  aside,
+  .tips {
+    display: flex;
+    flex-direction: column;
+  }
+
+  form {
+    grid-area: fields;
+    gap: 16px;
+  }
+
+  form > div,
+  aside,
+  .tips {
+    gap: 8px;
+  }
+
+  label,
+  .heading {
+    color: #46554c;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  input[type="text"],
+  textarea {
+    width: 100%;
+    padding: 8px 12px;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .with-icon {
+    position: relative;
+
+    img {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translateY(-50%);
+    }
+
+    input {
+      padding-left: 34px;
+    }
+  }
+
+  #suggestions {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid #e4dfd0;
+    border-radius: 8px;
+    background: #fffdf8;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+
+    &[hidden] {
+      display: none;
+    }
+
+    li {
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 20px;
+      cursor: pointer;
+
+      &.active,
+      &:hover {
+        background: #eef3e8;
+      }
+    }
+  }
+
+  .counter {
+    align-self: flex-end;
+    color: #6f7b73;
+    font-size: 12px;
+  }
+
+  aside {
+    grid-area: side;
+  }
+
+  .dropzone {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 2px dashed #cfc8b4;
+    border-radius: 8px;
+    background: #fbf9f2;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+
+    &:hover,
+    &.over,
+    &:focus-within {
+      border-color: var(--Primary_color);
+      background: #eef3e8;
+    }
+
+    input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+  }
+
+  .preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .prompt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+
+    img {
+      width: 32px;
+      height: 32px;
+      margin-bottom: 8px;
+      opacity: 0.6;
+    }
+
+    strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    small {
+      color: #6f7b73;
+      font-size: 12px;
+    }
+  }
+
+  .preview[hidden],
+  .prompt[hidden],
+  .remove[hidden] {
+    display: none;
+  }
+
+  .remove {
+    align-self: flex-start;
+  }
+
+  .tips {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #46554c;
+      font-size: 14px;
+      line-height: 22px;
+    }
+  }
+
+  .actions {
+    grid-area: actions;
+    align-self: start;
+    display: flex;
+    justify-content: flex-end;
+    gap: 16px;
+
+    button {
+      white-space: nowrap;
+    }
+  }
+
+  @media (max-width: 800px) {
+    main {
+      padding: 24px 0;
+    }
+
+    .card {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas:
+        "fields"
+        "side"
+        "actions";
+      grid-template-rows: auto;
+      padding: 20px;
+    }
+
+    .tips {
+      display: none;
+    }
+  }

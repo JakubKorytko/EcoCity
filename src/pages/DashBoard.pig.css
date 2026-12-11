@@ -1,0 +1,79 @@
+  @import "/public/styles/globals.css";
+
+  select {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fffdf8;
+    color: var(--ink);
+    font: inherit;
+  }
+
+  :host {
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    main {
+      width: 100%;
+      padding: 30px 0;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: center;
+
+      > section {
+        display: flex;
+        flex-direction: column;
+        gap: 40px;
+        width: var(--container);
+
+        @media (max-width: 800px) {
+          width: var(--container);
+        }
+
+        > div {
+          display: flex;
+          flex-direction: row;
+          justify-content: space-between;
+          align-items: center;
+        }
+
+        section:first-of-type {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: wrap;
+          gap: 24px;
+        }
+
+        section:nth-of-type(2) {
+          display: flex;
+          flex-direction: column;
+          width: 100%;
+          gap: 24px;
+          border-radius: 8px;
+          background: #fffdf8;
+          border: 1px solid #e4dfd0;
+          padding: 24px;
+
+          > div {
+            display: flex;
+            flex-direction: row;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: space-between;
+            align-items: center;
+
+            > div {
+              display: flex;
+              flex-direction: row;
+              align-items: center;
+              gap: 10px;
+            }
+          }
+        }
+      }
+    }
+  }

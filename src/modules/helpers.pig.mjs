@@ -99,6 +99,9 @@ function getRecentReportsArray(reports, users, count = 3) {
     });
 }
 
+const toast = (type, title, message) =>
+  window.ecoCityToastManager.show({ type, title, message });
+
 function transition(callback) {
   if (document.startViewTransition) {
     return document.startViewTransition(callback);
@@ -117,4 +120,5 @@ export {
   getRecentReportsArray,
   transition,
   notImplemented,
+  toast,
 };
