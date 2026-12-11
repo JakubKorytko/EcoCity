@@ -13,9 +13,6 @@
         <button class="button gray-button edit">Edit</button>
         <button class="button gray-button delete">Delete</button>
       </RenderIf>
-      <RenderIf condition="$isAdmin">
-        <button class="button green-button update">Update Status</button>
-      </RenderIf>
     </div>
   </header>
 </content>
@@ -52,9 +49,9 @@
     `Reported on ${new Date(Number(report.createdAt)).toLocaleDateString()}`;
   $element("div>section>span:nth-child(2)").innerText =
     `By ${user.name || "Unknown User"}`;
-  $element("div>section>span:nth-child(3)").innerText = report.status;
-  $element("div>section>span:nth-child(3)").className =
-    `badge badge-${report.status.toLowerCase()}`;
+  const badge = $element("div>section>span:nth-child(3)");
+  badge.innerText = report.status;
+  badge.className = `badge badge-${report.status.toLowerCase()}`;
 
   const editButton = $element(".edit");
   if (editButton) {
@@ -96,43 +93,33 @@
     };
   }
 
-  const updateStatus = (event) => {
-    const button = event.currentTarget;
+  // An admin changes the status on the badge itself.
+  if ($B.isAdmin) {
     const select = document.createElement("select");
-    select.className = "status-select";
-    select.setAttribute("aria-label", "New status");
+    select.className = `badge badge-${report.status.toLowerCase()}`;
+    select.setAttribute("aria-label", "Change status");
     select.append(...STATUSES.map((status) => new Option(status)));
     select.value = report.status;
-    button.replaceWith(select);
-    select.focus();
+    badge.className = "status-picker";
+    badge.replaceChildren(select);
 
-    // Removing a focused select fires blur synchronously, so the flag stops close() re-entering itself.
-    let closed = false;
-    const close = () => {
-      if (closed) return;
-      closed = true;
-      select.replaceWith(button);
-    };
-
-    select.addEventListener("blur", close);
-    select.addEventListener("change", async () => {
+    select.onchange = async () => {
       const status = select.value;
+      select.disabled = true;
       try {
         const updated = await send("PATCH", { id: report.id, status });
-        close();
         $H.reports = $H.reports.map((other) =>
           other.id === updated.id ? updated : other,
         );
         toast("success", "Status updated", `Report marked as ${status}.`);
       } catch (error) {
-        close();
+        select.value = report.status;
         toast("error", "Status not updated", error.message || "Try again.");
+      } finally {
+        select.disabled = false;
       }
-    });
-  };
-
-  const updateButton = $element(".update");
-  if (updateButton) updateButton.onclick = updateStatus;
+    };
+  }
 </script>
 
 <style>
@@ -142,13 +129,35 @@
     display: contents;
   }
 
-  .status-select {
-    padding: 8px 12px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: #fffdf8;
-    color: var(--ink);
-    font: inherit;
+  .status-picker {
+    position: relative;
+    display: inline-flex;
+
+    &::after {
+      content: "";
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: translateY(-75%) rotate(45deg);
+      pointer-events: none;
+    }
+
+    select {
+      appearance: none;
+      padding-right: 28px;
+      border: 0;
+      font: inherit;
+      cursor: pointer;
+
+      &:disabled {
+        opacity: 0.6;
+        cursor: progress;
+      }
+    }
   }
 
   header {

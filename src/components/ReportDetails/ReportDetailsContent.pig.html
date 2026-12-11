@@ -42,21 +42,36 @@
 
   if (!$H.users) throw out;
 
+  // A comment that did not change keeps its element, so a status change does not redraw the thread.
+  const list = $element("div>section:nth-child(2)>div");
+  const kept = (list.rendered ??= new Map());
+  const seen = new Map();
+
   for (const comment of comments) {
-    const user = $H.users.find((u) => u.id === comment.authorId);
-    const commentElement = $`<ReportComment ${{
-      data: {
-        comment: comment,
-        user: user || {
-          name: "Unknown User",
-          avatarUrl: "/public/images/avatars/placeholder.png",
-        },
-      },
-    }} />`;
+    const user = $H.users.find((u) => u.id === comment.authorId) || {
+      name: "Unknown User",
+      avatarUrl: "/public/images/avatars/placeholder.png",
+    };
+    const signature = JSON.stringify([comment, user]);
+    const previous = kept.get(comment.id);
+    const commentElement =
+      previous?.signature === signature
+        ? previous.element
+        : $`<ReportComment ${{ data: { comment, user } }} />`;
+    seen.set(comment.id, { signature, element: commentElement });
     commentElements.push(commentElement);
   }
 
-  $element("div>section:nth-child(2)>div").replaceChildren(...commentElements);
+  list.rendered = seen;
+  // Re-attaching an element redraws it, so only the changed ones are removed or inserted.
+  for (const child of [...list.children]) {
+    if (!commentElements.includes(child)) child.remove();
+  }
+  commentElements.forEach((element, index) => {
+    if (list.children[index] !== element) {
+      list.insertBefore(element, list.children[index] ?? null);
+    }
+  });
 
   const postButton = $element(".post-comment");
   if (postButton) postButton.onclick = async () => {
