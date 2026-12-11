@@ -77,12 +77,7 @@
       try {
         await send("DELETE", { id: report.id });
         toast("success", "Report deleted", "The report and its comments are gone.");
-        // Leaving first keeps this page from redrawing as "Report not found".
-        await $navigate("/reports");
-        $H.reports = $H.reports.filter((other) => other.id !== report.id);
-        $H.comments = $H.comments.filter(
-          (comment) => comment.reportId !== report.id,
-        );
+        $navigate("/reports");
       } catch (error) {
         toast("error", "Report not deleted", error.message || "Try again.");
         deleteButton.disabled = false;
@@ -116,9 +111,7 @@
       select.disabled = true;
       try {
         const updated = await send("PATCH", { id: report.id, status });
-        $H.reports = $H.reports.map((other) =>
-          other.id === updated.id ? updated : other,
-        );
+        $H.reportDetails = { ...$H.reportDetails, report: updated };
         toast("success", "Status updated", `Report marked as ${status}.`);
       } catch (error) {
         select.value = report.status;

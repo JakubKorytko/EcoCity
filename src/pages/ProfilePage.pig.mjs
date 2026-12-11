@@ -156,7 +156,6 @@ save.onclick = async (event) => {
     name.value = user.name;
     email.value = user.email;
     $H.user = user;
-    await window.ecoCityReload();
   } catch (error) {
     toast("error", "Profile not saved", error.message || "Could not reach the server.");
   } finally {

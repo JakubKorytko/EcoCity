@@ -22,32 +22,31 @@
 </content>
 
 <script>
-  $H.observe("comments");
+  import { syncChildren } from "/modules/syncChildren.pig";
 
   // The owner assigns view, then calls renderView for later changes.
   const SHORT_LIST = 5;
 
   $this.renderView = ({ reports, filtered, total }) => {
-    const elements = reports.map(
-      (report) => $`<DashboardReport ${{
-        data: {
-          ...report,
-          commentsCount: ($H.comments ?? []).filter(
-            (comment) => comment.reportId === report.id,
-          ).length,
-          date: Number(report.updatedAt || report.createdAt),
-        },
-      }} />`,
-    );
+    syncChildren($element("tbody"), reports, {
+      key: (report) => report.id,
+      signature: (report) => JSON.stringify(report),
+      create: (report) =>
+        $`<DashboardReport ${{
+          data: {
+            ...report,
+            date: Number(report.updatedAt || report.createdAt),
+          },
+        }} />`,
+    });
 
-    $element("tbody").replaceChildren(...elements);
-    $element("table").hidden = elements.length === 0;
-    $element(".empty").hidden = elements.length > 0 || filtered;
-    $element(".no-match").hidden = elements.length > 0 || !filtered;
+    $element("table").hidden = reports.length === 0;
+    $element(".empty").hidden = reports.length > 0 || filtered;
+    $element(".no-match").hidden = reports.length > 0 || !filtered;
     // A short list leaves the page bare, so it suggests the next report.
     $element("ReportNudge").hidden =
-      filtered || elements.length === 0 || total >= SHORT_LIST;
+      filtered || reports.length === 0 || total >= SHORT_LIST;
   };
 
-  if ($this.view && $H.comments) $this.renderView($this.view);
+  if ($this.view) $this.renderView($this.view);
 </script>

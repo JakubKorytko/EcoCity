@@ -3,9 +3,8 @@ import {
   reply,
   methodNotAllowed,
   text,
-  toId,
-  paginate,
 } from "@/server/api/helpers";
+import { readSearch, searchReports } from "@/server/api/reports/search";
 import { requireSession } from "@/server/api/auth";
 import {
   authorize,
@@ -59,10 +58,13 @@ async function coordinatesOf(req, place, body) {
   return found ?? { latitude: null, longitude: null };
 }
 
-// Adds the location and the status history that live in their own tables.
+// Adds the author, the location and the status history that live in their own tables.
 async function describe(db, reports) {
   const geoLocations = new Map(
     (await db.selectAll("geoLocations")).map((geo) => [geo.id, geo]),
+  );
+  const names = new Map(
+    (await db.selectAll("userDetails")).map((user) => [user.id, user.name]),
   );
   const history = await db.queryRows(
     "SELECT * FROM statusHistory ORDER BY CAST(changedAt AS INTEGER), id",
@@ -72,12 +74,18 @@ async function describe(db, reports) {
     const geo = geoLocations.get(report.geoLocationId);
     return {
       ...report,
+      author: names.get(report.authorId) || "Unknown User",
       geoLocation: {
         latitude: geo?.latitude ?? "",
         longitude: geo?.longitude ?? "",
         city: geo?.city || "Unknown",
       },
-      history: history.filter((entry) => entry.reportId === report.id),
+      history: history
+        .filter((entry) => entry.reportId === report.id)
+        .map((entry) => ({
+          ...entry,
+          changedByName: names.get(entry.changedBy),
+        })),
     };
   });
 }
@@ -216,14 +224,21 @@ async function removeReport(req, res, id) {
 }
 
 async function readReports(req, res) {
-  const { from, to, id } = Object.fromEntries(
-    new URLSearchParams(req.url.split("?")[1]),
-  );
+  const params = Object.fromEntries(new URLSearchParams(req.url.split("?")[1]));
 
-  if (id !== undefined) return replyWithReport(req, res, 200, id);
+  if (params.id !== undefined) return replyWithReport(req, res, 200, params.id);
 
-  const reports = await req.db.selectAll("reports");
-  reply(res, 200, await describe(req.db, paginate(reports, from, to)));
+  const search = readSearch(params);
+  if (search.error) return reply(res, 400, { error: search.error });
+
+  let authorId;
+  if (search.mine) {
+    const session = await requireSession(req, res);
+    if (!session) return;
+    authorId = session.userId;
+  }
+
+  reply(res, 200, await searchReports(req.db, search, authorId));
 }
 
 const handlers = {

@@ -166,7 +166,9 @@ ecocity/
 <details>
 <summary>All endpoints</summary>
 
-- `GET /api/reports` - Get all reports
+- `GET /api/reports?q=&status=&week=1&mine=1&page=&size=` - One page of reports, newest activity first. Search, filters and paging run in SQL (`size` up to 50, default 10); the reply is `{items, page, totalPages, total, size}`
+- `GET /api/reports?id=` - One report with its author and status history
+- `GET /api/stats` - Report and comment counts, plus your own when signed in
 - `POST /api/reports` - Create a report (signed in)
 - `PATCH /api/reports` - Edit a report (author or admin); `status` is admin only
 - `DELETE /api/reports` - Delete a report with its comments and photo (author or admin)
@@ -175,9 +177,8 @@ ecocity/
 - `DELETE /api/photos?reportId=` - Remove a photo (author or admin)
 - `POST` / `DELETE /api/photos?avatar=1` - Set or remove your profile photo
 - `PATCH /api/profile` - Change your name, or your email with the recovery code (a used code is replaced and the new one returned)
-- `GET /api/comments` - Get comments for a report
+- `GET /api/comments?reportId=` - Comments of a report with their authors
 - `POST /api/comments` - Add a comment to a report (signed in)
-- `GET /api/users` - Get users details
 - `POST /api/register` - Create an account and start a session
 - `POST /api/login` - Authenticate a user
 - `POST /api/demo-login` - Sign in as the demo resident or admin (sandboxes only)

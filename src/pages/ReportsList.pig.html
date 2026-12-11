@@ -24,28 +24,23 @@
 </content>
 
 <script>
-  import {
-    filterReports,
-    pageOf,
-    getRecentReportsArray,
-  } from "/modules/helpers.pig";
-
   import { STATUSES } from "/modules/statuses.pig";
-
-  $H.observe("reports");
-  $H.observe("users");
+  import {
+    createReportLoader,
+    debounce,
+    pagingOf,
+  } from "/modules/reportQuery.pig";
 
   $element("PageHeader").pass({
     title: "Environmental Reports",
     subtitle: "Everything neighbours have reported, newest first.",
   });
 
-  if (!$H.reports || !$H.users) throw out;
-
   const search = $element("input[type='search']");
   const week = $element(".week");
   const status = $element("select");
   const footer = $element("PaginationFooter");
+  const list = $element("ReportsListComponent");
 
   // The script re-runs, so the options are added only once.
   if (status.options.length === 1) {
@@ -58,22 +53,24 @@
     child.renderView?.(view);
   };
 
-  const render = (wanted) => {
-    const found = filterReports($H.reports, {
+  const load = createReportLoader($api);
+
+  const render = async (wanted) => {
+    const result = await load({
       query: search.value,
       status: status.value,
-      thisWeek: week.getAttribute("aria-pressed") === "true",
+      week: week.getAttribute("aria-pressed") === "true",
+      page: wanted,
     });
-    const newestFirst = getRecentReportsArray(found, $H.users, found.length);
-    const { items, ...paging } = pageOf(newestFirst, wanted);
+    if (!result) return;
 
-    footer.dataset.page = paging.page;
-    show(footer, paging);
-    show($element("ReportsListComponent"), { reports: items });
-    $element(".no-match").hidden = found.length > 0;
+    footer.dataset.page = result.page;
+    show(footer, pagingOf(result));
+    show(list, { reports: result.items });
+    $element(".no-match").hidden = result.total > 0;
   };
 
-  search.oninput = () => render(1);
+  search.oninput = debounce(() => render(1));
   status.onchange = () => render(1);
   week.onclick = () => {
     const pressed = week.getAttribute("aria-pressed") === "true";

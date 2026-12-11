@@ -2,26 +2,35 @@ import { shrinkPhoto } from "/modules/photo.pig";
 import { asDataUrl, bindPhotoPicker } from "/modules/photoPicker.pig";
 import { bindPlaceSuggestions } from "/modules/placeSuggestions.pig";
 import { toast } from "/modules/helpers.pig";
+import { loadReport } from "/modules/reportDetails.pig";
 
-$H.observe("reports");
+$H.observe("editedReport");
 $H.observe("user");
 
 // With ?id= the form edits that report instead of creating one.
 // The router's params describe the target page; the address bar can lag behind.
 const editId = window.location.params?.id;
-if (editId && (!$H.reports || !$H.user)) throw out;
-
-const editing = editId
-  ? $H.reports.find((report) => String(report.id) === String(editId))
-  : null;
-const canEdit =
-  editing && ($H.user?.id === editing.authorId || $H.user?.role === "admin");
+if (editId && !$H.user) throw out;
 
 // After signing out there is nothing to explain, only a page to leave.
 if (editId && $H.user.role === "guest") {
   $navigate("/");
   throw out;
 }
+
+// Every visit loads the report again, so the form never starts from stale data.
+if (editId && $B.requested !== String(editId)) {
+  $B.requested = String(editId);
+  $H.editedReport = null;
+  loadReport($api, editId).then((report) => {
+    $H.editedReport = { id: String(editId), report };
+  });
+}
+if (editId && $H.editedReport?.id !== String(editId)) throw out;
+
+const editing = editId ? $H.editedReport.report : null;
+const canEdit =
+  editing && ($H.user?.id === editing.authorId || $H.user?.role === "admin");
 
 if (editId && !canEdit) {
   toast("error", "Cannot edit", "You can only edit your own reports.");
@@ -167,12 +176,6 @@ submitButton.onclick = async (e) => {
       photoError = await changePhoto(result.id);
     } catch {
       photoError = "Could not reach the server.";
-    }
-    try {
-      const reports = await $api("/reports", { method: "GET" });
-      if (reports.ok) $H.reports = await reports.json();
-    } catch {
-      // The report page shows the older list until the next reload.
     }
 
     if (photoError) {

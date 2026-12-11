@@ -32,7 +32,7 @@
 
 <script>
   const { data } = $attrs;
-  const { report, users = [] } = data ?? {};
+  const { report } = data ?? {};
 
   if (!report) throw out;
 
@@ -53,7 +53,7 @@
       entry(
         `Marked as ${change.status}`,
         change.changedAt,
-        users.find((user) => user.id === change.changedBy)?.name,
+        change.changedByName,
       ),
     ),
   );

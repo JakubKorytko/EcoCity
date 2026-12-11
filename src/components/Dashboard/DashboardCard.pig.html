@@ -27,12 +27,18 @@
     },
   };
 
-  const { type, count } = $attrs;
+  const { type } = $attrs;
 
   $element("main > div:first-of-type > p").textContent = types[type].label;
-  $element("main > div:first-of-type > h3").textContent = count;
   $element("main > img").src = types[type].icon;
   $element("main > img").style.backgroundColor = types[type].iconBGColor;
+
+  // The owner assigns view, then calls renderView once the numbers arrive.
+  $this.renderView = ({ count }) => {
+    $element("main > div:first-of-type > h3").textContent = count;
+  };
+
+  $this.renderView($this.view ?? { count: "-" });
 </script>
 
 <style>

@@ -23,11 +23,12 @@
 </content>
 
 <script>
+  import { syncChildren } from "/modules/syncChildren.pig";
+  import { loadReportDetails } from "/modules/reportDetails.pig";
 
   const { data } = $attrs;
   const { report, user, comments } = data ?? {};
 
-  $H.observe("users");
   // The comment button exists only once signed in, and needs its handler then.
   $H.observe("isAuthenticated");
 
@@ -38,39 +39,12 @@
   $element("div>section:first-of-type img:nth-child(1)").src =
     report.image || "/public/images/reports/placeholder.png";
 
-  const commentElements = [];
-
-  if (!$H.users) throw out;
-
   // A comment that did not change keeps its element, so a status change does not redraw the thread.
-  const list = $element("div>section:nth-child(2)>div");
-  const kept = (list.rendered ??= new Map());
-  const seen = new Map();
-
-  for (const comment of comments) {
-    const user = $H.users.find((u) => u.id === comment.authorId) || {
-      name: "Unknown User",
-      avatarUrl: "/public/images/avatars/placeholder.png",
-    };
-    const signature = JSON.stringify([comment, user]);
-    const previous = kept.get(comment.id);
-    const commentElement =
-      previous?.signature === signature
-        ? previous.element
-        : $`<ReportComment ${{ data: { comment, user } }} />`;
-    seen.set(comment.id, { signature, element: commentElement });
-    commentElements.push(commentElement);
-  }
-
-  list.rendered = seen;
-  // Re-attaching an element redraws it, so only the changed ones are removed or inserted.
-  for (const child of [...list.children]) {
-    if (!commentElements.includes(child)) child.remove();
-  }
-  commentElements.forEach((element, index) => {
-    if (list.children[index] !== element) {
-      list.insertBefore(element, list.children[index] ?? null);
-    }
+  syncChildren($element("div>section:nth-child(2)>div"), comments, {
+    key: (comment) => comment.id,
+    signature: (comment) => JSON.stringify(comment),
+    create: (comment) =>
+      $`<ReportComment ${{ data: { comment, user: comment.author } }} />`,
   });
 
   const postButton = $element(".post-comment");
@@ -97,7 +71,7 @@
       }
 
       textarea.value = "";
-      $H.comments = [...($H.comments ?? []), result];
+      $H.reportDetails = await loadReportDetails($api, report.id);
     } finally {
       postButton.disabled = false;
     }

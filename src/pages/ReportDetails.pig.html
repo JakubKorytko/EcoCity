@@ -12,31 +12,36 @@
 </content>
 
 <script>
-  import {getUrlParams} from "/modules/helpers.pig";
+  import { getUrlParams } from "/modules/helpers.pig";
+  import { loadReportDetails } from "/modules/reportDetails.pig";
 
-  const reportId = window.location.params.id ?? getUrlParams().id;
+  const reportId = String(window.location.params.id ?? getUrlParams().id);
 
-  $H.observe("reports");
-  $H.observe("users");
-  $H.observe("comments");
-  if (!$H.reports || !$H.users || !$H.comments) throw out;
+  $H.observe("reportDetails");
 
+  // Every visit loads the report again, so a change made elsewhere is never missed.
+  if ($B.requested !== reportId) {
+    $B.requested = reportId;
+    $H.reportDetails = null;
+    loadReportDetails($api, reportId).then((details) => {
+      $H.reportDetails = details;
+    });
+  }
 
-  const report = $H.reports.find((r) => r.id === reportId);
+  const details = $H.reportDetails;
+  const main = $element("main");
+  main.hidden = !details || details.id !== reportId;
+  if (main.hidden) throw out;
+
+  const { report, comments } = details;
 
   if (!report) {
-    $element("main").innerHTML = "<h2>Report not found</h2>";
+    main.hidden = false;
+    main.innerHTML = "<h2>Report not found</h2>";
     throw out;
   }
 
-  const reportData = {
-    report,
-    user: $H.users.find((u) => u.id === report.authorId) ?? {
-      name: "Unknown User",
-    },
-    comments: $H.comments.filter((c) => c.reportId === reportId),
-    users: $H.users,
-  };
+  const reportData = { report, user: { name: report.author }, comments };
 
   $element("ReportDetailsHeader").pass({ data: reportData });
   $element("ReportDetailsContent").pass({ data: reportData });
@@ -61,6 +66,10 @@
       display: flex;
 
       > main {
+        &[hidden] {
+          display: none;
+        }
+
         width: var(--container);
 
         @media (max-width: 800px) {

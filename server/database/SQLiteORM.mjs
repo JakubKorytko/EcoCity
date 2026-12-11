@@ -202,5 +202,5 @@ class SQLiteORM {
   }
 }
 
-export { databasePath };
+export { databasePath, quote };
 export default SQLiteORM;

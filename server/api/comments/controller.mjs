@@ -4,7 +4,6 @@ import {
   methodNotAllowed,
   text,
   toId,
-  paginate,
 } from "@/server/api/helpers";
 import { requireSession } from "@/server/api/auth";
 
@@ -43,19 +42,34 @@ async function createComment(req, res) {
   reply(res, 201, comment);
 }
 
+// The comments of one report, oldest first, each with its author's name and photo.
 async function readComments(req, res) {
-  const { from, to, reportId } = Object.fromEntries(
+  const { reportId } = Object.fromEntries(
     new URLSearchParams(req.url.split("?")[1]),
   );
 
-  let comments = await req.db.selectAll("comments");
-  if (reportId !== undefined) {
-    comments = comments.filter(
-      (comment) => String(comment.reportId) === String(toId(reportId)),
-    );
-  }
+  const id = toId(reportId);
+  if (id === null) return reply(res, 400, { error: "Report is required." });
 
-  reply(res, 200, paginate(comments, from, to));
+  const rows = await req.db.queryRows(
+    `SELECT c.id, c.reportId, c.authorId, c.content, c.createdAt, c.updatedAt,
+      d.name AS authorName, d.avatar AS authorAvatar
+    FROM comments c LEFT JOIN userDetails d ON d.id = c.authorId
+    WHERE c.reportId = ${id}
+    ORDER BY CAST(c.createdAt AS INTEGER), c.id`,
+  );
+
+  reply(
+    res,
+    200,
+    rows.map(({ authorName, authorAvatar, ...comment }) => ({
+      ...comment,
+      author: {
+        name: authorName || "Unknown User",
+        avatar: authorAvatar || "/public/images/avatars/placeholder.png",
+      },
+    })),
+  );
 }
 
 const handlers = {

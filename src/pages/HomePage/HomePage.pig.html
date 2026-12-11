@@ -89,15 +89,14 @@
 </content>
 
 <script>
-  $H.observe("reports");
-  $H.observe("comments");
-
-  if (!$H.reports || !$H.comments) throw out;
-
-  const done = $H.reports.filter((report) => report.status === "Resolved");
-
-  $element("#stat-total").textContent = $H.reports.length;
-  $element("#stat-resolved").textContent = done.length;
-  $element("#stat-open").textContent = $H.reports.length - done.length;
-  $element("#stat-comments").textContent = $H.comments.length;
+  $api("/stats", { method: "GET" })
+    .then(async (response) => {
+      if (!response.ok) return;
+      const stats = await response.json();
+      $element("#stat-total").textContent = stats.total;
+      $element("#stat-resolved").textContent = stats.resolved;
+      $element("#stat-open").textContent = stats.open;
+      $element("#stat-comments").textContent = stats.comments;
+    })
+    .catch(() => {});
 </script>

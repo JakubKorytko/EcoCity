@@ -3,11 +3,15 @@
 </content>
 
 <script>
+  import { syncChildren } from "/modules/syncChildren.pig";
+
   // The owner assigns view, then calls renderView for later changes.
   $this.renderView = ({ reports }) => {
-    $element("main").replaceChildren(
-      ...reports.map((report) => $`<SingleReport ${{ data: report }} />`),
-    );
+    syncChildren($element("main"), reports, {
+      key: (report) => report.id,
+      signature: (report) => JSON.stringify(report),
+      create: (report) => $`<SingleReport ${{ data: report }} />`,
+    });
   };
 
   if ($this.view) $this.renderView($this.view);

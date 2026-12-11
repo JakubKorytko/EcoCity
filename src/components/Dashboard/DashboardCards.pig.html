@@ -5,25 +5,23 @@
 </content>
 
 <script>
-  import { getReportsCount } from "/modules/helpers.pig";
-
-  $H.observe("reports");
   $H.observe("user");
 
-  if (!$H.reports || !$H.user) throw out;
+  if (!$H.user || $H.user.role === "guest") throw out;
 
-  const reports =
-    $H.reports.filter((report) => report.authorId === $H.user.id) ?? [];
-  const count = getReportsCount(reports);
+  const cards = $elements("DashboardCard");
 
-  $elements("DashboardCard").forEach((card) => {
-    const type = card.attrs.type;
-    if (count[type] !== undefined) {
-      card.pass({
-        count: count[type],
-      });
-    }
-  });
+  $api("/stats", { method: "GET" })
+    .then(async (response) => {
+      if (!response.ok) return;
+      const { mine } = await response.json();
+      for (const card of cards) {
+        const view = { count: mine?.[card.attrs.type] ?? 0 };
+        card.view = view;
+        card.renderView?.(view);
+      }
+    })
+    .catch(() => {});
 </script>
 
 <style>

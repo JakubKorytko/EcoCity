@@ -26,11 +26,13 @@
 </content>
 
 <script>
-  import { filterReports, pageOf } from "/modules/helpers.pig";
-
   import { STATUSES } from "/modules/statuses.pig";
+  import {
+    createReportLoader,
+    debounce,
+    pagingOf,
+  } from "/modules/reportQuery.pig";
 
-  $H.observe("reports");
   $H.observe("user");
 
   $element("PageHeader").pass({
@@ -39,11 +41,17 @@
     action: { to: "/report/add", label: "+ New Report" },
   });
 
-  if (!$H.reports) throw out;
+  // The session is read first, so a signed-in user is not mistaken for a guest.
+  if (!$H.user) throw out;
+  if ($H.user.role === "guest") {
+    $navigate("/signin");
+    throw out;
+  }
 
   const search = $element("input[type='search']");
   const status = $element("select");
   const footer = $element("PaginationFooter");
+  const list = $element("DashboardReports");
 
   // The script re-runs, so the options are added only once.
   if (status.options.length === 1) {
@@ -56,24 +64,26 @@
     child.renderView?.(view);
   };
 
-  const render = (wanted) => {
-    const own = $H.reports.filter((report) => report.authorId === $H.user?.id);
-    const found = filterReports(own, {
+  const load = createReportLoader($api, { mine: true });
+
+  const render = async (wanted) => {
+    const result = await load({
       query: search.value,
       status: status.value,
-    }).sort((a, b) => b.createdAt - a.createdAt);
-    const { items, ...paging } = pageOf(found, wanted);
+      page: wanted,
+    });
+    if (!result) return;
 
-    footer.dataset.page = paging.page;
-    show(footer, paging);
-    show($element("DashboardReports"), {
-      reports: items,
-      filtered: found.length !== own.length,
-      total: found.length,
+    footer.dataset.page = result.page;
+    show(footer, pagingOf(result));
+    show(list, {
+      reports: result.items,
+      filtered: Boolean(search.value.trim() || status.value),
+      total: result.total,
     });
   };
 
-  search.oninput = () => render(1);
+  search.oninput = debounce(() => render(1));
   status.onchange = () => render(1);
   footer.onPageChange = render;
 

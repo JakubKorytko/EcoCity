@@ -27,25 +27,18 @@
 </style>
 
 <script>
-  import { getRecentReportsArray } from "/modules/helpers.pig";
+  import { createReportLoader } from "/modules/reportQuery.pig";
 
-  $H.observe("reports");
-  $H.observe("users");
+  const main = $element("main");
 
-  // Create an array of recent reports with user info
-  const recentReportsArray = getRecentReportsArray($H.reports, $H.users, 3);
-
-  if (recentReportsArray.length > 0) {
-    const reports = [];
-
-    for (const report of recentReportsArray) {
-      const reportEl = $`<RecentReport ${{
-        data: report,
-      }} />`;
-      reports.push(reportEl);
+  createReportLoader($api)({ size: 3 }).then((result) => {
+    if (!result) return;
+    if (result.items.length === 0) {
+      main.innerText = "No recent reports available.";
+      return;
     }
-    $element("main").replaceChildren(...reports);
-  } else {
-    $element("main").innerText = "No recent reports available.";
-  }
+    main.replaceChildren(
+      ...result.items.map((report) => $`<RecentReport ${{ data: report }} />`),
+    );
+  });
 </script>

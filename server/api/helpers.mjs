@@ -47,13 +47,6 @@ const toId = (value) =>
     ? Number(value)
     : null;
 
-// `from` and `to` are inclusive indexes taken from the query string.
-function paginate(list, from, to) {
-  const start = toId(from) ?? 0;
-  const end = toId(to) === null ? list.length : toId(to) + 1;
-  return list.slice(start, end);
-}
-
 function readCookie(req, name) {
   for (const part of (req.headers.cookie ?? "").split(";")) {
     const [key, ...rest] = part.trim().split("=");
@@ -74,7 +67,6 @@ export {
   methodNotAllowed,
   text,
   toId,
-  paginate,
   readCookie,
   MAX_BODY_BYTES,
 };
