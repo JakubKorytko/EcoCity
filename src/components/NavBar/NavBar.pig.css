@@ -71,6 +71,11 @@ NavLink.active:not(header *) {
   border-radius: 9999px;
 }
 
+.avatar,
+.username {
+  cursor: pointer;
+}
+
 .username {
   color: black;
   font-weight: 700;

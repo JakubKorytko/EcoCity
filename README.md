@@ -90,7 +90,7 @@ Settings are environment variables, defaults in [`server/config.mjs`](server/con
 | `DEMO_LOGINS_PER_IP` | `30` | Sign-in attempts per IP per 5 minutes |
 | `DEMO_LOGINS_PER_ACCOUNT` | `10` | Sign-in attempts per account per 5 minutes |
 | `DEMO_REGISTRATIONS_PER_HOUR` | `10` | New accounts per IP per hour |
-| `DEMO_PHOTOS_PER_TENANT` | `5` | Uploaded photos one sandbox can hold |
+| `DEMO_PHOTOS_PER_TENANT` | `6` | Uploaded photos one sandbox can hold, profile photo included |
 | `DEMO_REAPER_MS` | `60000` | How often expired sandboxes are removed |
 | `DEMO_PASSWORD` | `password123` | Password of the seeded accounts (without sandboxes, set before the database is first created) |
 | `GEOCODER_URL` | public Nominatim search | Geocoding endpoint |
@@ -151,6 +151,8 @@ ecocity/
 - `GET /api/photos?name=` - Read an uploaded photo
 - `POST /api/photos?reportId=` - Upload a photo, the image as the raw body (author or admin)
 - `DELETE /api/photos?reportId=` - Remove a photo (author or admin)
+- `POST` / `DELETE /api/photos?avatar=1` - Set or remove your profile photo
+- `PATCH /api/profile` - Change your name, or your email with the recovery code
 - `GET /api/comments` - Get comments for a report
 - `POST /api/comments` - Add a comment to a report (signed in)
 - `GET /api/users` - Get users details

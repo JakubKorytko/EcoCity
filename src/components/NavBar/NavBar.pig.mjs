@@ -26,11 +26,14 @@ const setListenersAndContent = (tries = 30, seen = []) => {
   const avatars = $elements(".avatar");
   const names = $elements(".username");
 
+  const openProfile = () => $navigate("/profile");
   avatars.forEach((avatar) => {
     avatar.src = $H.user?.avatar ?? "/public/images/avatars/placeholder.png";
+    avatar.onclick = openProfile;
   });
   names.forEach((userName) => {
     userName.textContent = name;
+    userName.onclick = openProfile;
   });
   $elements(".logout").forEach((button) => {
     button.onclick = logout;
@@ -51,7 +54,9 @@ const updateCurrentPage = (newRoute) => {
   $B.currentPage = {
     home: route === "/",
     reports: route === "/reports" || route === "/report",
-    dashboardOrNew: route === "/dashboard" || route === "/report/add",
+    dashboardOrNew: route === "/dashboard" ||
+      route === "/report/add" ||
+      route === "/profile",
   };
 };
 

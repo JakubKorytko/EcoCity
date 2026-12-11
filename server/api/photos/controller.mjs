@@ -5,6 +5,7 @@ import {
   findReport,
   withReportLock,
 } from "@/server/api/reportAccess";
+import { requireSession } from "@/server/api/auth";
 import config, { sandboxEnabled } from "@/server/config";
 import cleanImage from "@/server/photos/clean";
 import {
@@ -18,6 +19,7 @@ import {
 } from "@/server/photos/store";
 
 const PLACEHOLDER = "/public/images/reports/placeholder.png";
+const AVATAR_PLACEHOLDER = "/public/images/avatars/placeholder.png";
 const UPLOAD_TIMEOUT_MS = 30 * 1000;
 
 // Each sandbox, or each user of the shared database, buffers one upload at a time.
@@ -62,13 +64,11 @@ async function setImage(req, report, image) {
   return req.db.updateWhere("reports", values, { id: report.id });
 }
 
-async function uploadPhoto(req, res) {
-  const access = await authorize(req, res, query(req).get("reportId"));
-  if (!access) return;
-
-  const uploader = sandboxEnabled ? req.db : access.session.userId;
+// Reads, cleans and checks an uploaded picture; answers and returns null when it is not usable.
+async function receivePicture(req, res, uploader) {
   if (uploading.has(uploader)) {
-    return reply(res, 429, { error: "Another photo is still uploading." });
+    reply(res, 429, { error: "Another photo is still uploading." });
+    return null;
   }
   uploading.add(uploader);
 
@@ -78,12 +78,94 @@ async function uploadPhoto(req, res) {
   } finally {
     uploading.delete(uploader);
   }
-  if (!body) return reply(res, 413, { error: "The photo is over 2 MB." });
+  if (!body) {
+    reply(res, 413, { error: "The photo is over 2 MB." });
+    return null;
+  }
 
   const picture = cleanImage(body);
   if (!picture) {
-    return reply(res, 415, { error: "Send a JPEG, PNG or WebP picture." });
+    reply(res, 415, { error: "Send a JPEG, PNG or WebP picture." });
+    return null;
   }
+  return picture;
+}
+
+async function uploadAvatar(req, res) {
+  const session = await requireSession(req, res);
+  if (!session) return;
+
+  const picture = await receivePicture(
+    req,
+    res,
+    sandboxEnabled ? req.db : session.userId,
+  );
+  if (!picture) return;
+
+  await withReportLock(req.db, `user:${session.userId}`, async () => {
+    const [details] = await req.db.selectWhere("userDetails", {
+      id: session.userId,
+    });
+    if (!details) return reply(res, 404, { error: "User not found." });
+
+    const replaced = photoName(details.avatar) ? 1 : 0;
+    if (
+      sandboxEnabled &&
+      countPhotos(req.photos) - replaced >= config.photosPerTenant
+    ) {
+      return reply(res, 507, {
+        error: `This demo keeps up to ${config.photosPerTenant} photos.`,
+      });
+    }
+
+    const avatar = savePhoto(req.photos, picture);
+    const saved = await req.db.updateWhere(
+      "userDetails",
+      { avatar },
+      { id: session.userId },
+    );
+    if (!saved) {
+      removePhoto(req.photos, avatar);
+      return reply(res, 507, { error: "This demo sandbox is full." });
+    }
+    removePhoto(req.photos, details.avatar);
+    reply(res, 201, { avatar });
+  });
+}
+
+async function deleteAvatar(req, res) {
+  const session = await requireSession(req, res);
+  if (!session) return;
+
+  await withReportLock(req.db, `user:${session.userId}`, async () => {
+    const [details] = await req.db.selectWhere("userDetails", {
+      id: session.userId,
+    });
+    if (!details) return reply(res, 404, { error: "User not found." });
+
+    const saved = await req.db.updateWhere(
+      "userDetails",
+      { avatar: AVATAR_PLACEHOLDER },
+      { id: session.userId },
+    );
+    if (!saved) return reply(res, 507, { error: "This demo sandbox is full." });
+    removePhoto(req.photos, details.avatar);
+    reply(res, 200, { avatar: AVATAR_PLACEHOLDER });
+  });
+}
+
+async function uploadPhoto(req, res) {
+  if (query(req).has("avatar")) return uploadAvatar(req, res);
+
+  const access = await authorize(req, res, query(req).get("reportId"));
+  if (!access) return;
+
+  const picture = await receivePicture(
+    req,
+    res,
+    sandboxEnabled ? req.db : access.session.userId,
+  );
+  if (!picture) return;
 
   const { id } = access.report;
   await withReportLock(req.db, id, () => replacePhoto(req, res, id, picture));
@@ -116,6 +198,8 @@ async function replacePhoto(req, res, id, picture) {
 }
 
 async function deletePhoto(req, res) {
+  if (query(req).has("avatar")) return deleteAvatar(req, res);
+
   const access = await authorize(req, res, query(req).get("reportId"));
   if (!access) return;
   const { id } = access.report;

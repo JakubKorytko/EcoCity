@@ -43,7 +43,7 @@ const config = {
   // 4 KiB pages; the seeded template is about 11 pages.
   tenantMaxPages: env("DEMO_TENANT_MAX_PAGES", 256),
 
-  photosPerTenant: env("DEMO_PHOTOS_PER_TENANT", 5),
+  photosPerTenant: env("DEMO_PHOTOS_PER_TENANT", 6),
 
   apiPerMinute: env("DEMO_API_PER_MINUTE", 120),
   newTenantsPerHour: env("DEMO_NEW_TENANTS_PER_HOUR", 5),

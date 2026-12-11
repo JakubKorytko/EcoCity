@@ -1,0 +1,290 @@
+<content>
+  <PageHeader />
+  <main>
+    <div class="card">
+      <section class="photo">
+        <img class="avatar" src="/public/images/avatars/placeholder.png" alt="Your profile photo" />
+        <div>
+          <label class="button gray-button pick" for="avatar-file">
+            Change photo
+            <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" />
+          </label>
+          <button type="button" class="button gray-button remove">Remove photo</button>
+          <small>JPEG, PNG or WebP, up to 2 MB.</small>
+        </div>
+      </section>
+
+      <form id="form">
+        <div>
+          <label for="name">Full name</label>
+          <input type="text" id="name" minlength="2" maxlength="60" required />
+        </div>
+        <div>
+          <label for="email">Email</label>
+          <input type="email" id="email" maxlength="100" required />
+        </div>
+        <div class="code-field" hidden>
+          <label for="code">Recovery code</label>
+          <input type="text" id="code" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" />
+          <p class="demo-note">
+            Demo note: a real app would ask you to confirm the new address from
+            a link e-mailed to the old one. This demo sends no e-mail, so the
+            recovery code shown when you signed up is the proof.
+          </p>
+        </div>
+        <button class="button green-button save" type="submit">Save changes</button>
+      </form>
+    </div>
+  </main>
+  <PageFooter />
+</content>
+
+<style>
+  @import "/public/styles/globals.css";
+
+  :host {
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  main {
+    display: flex;
+    justify-content: center;
+    padding: 50px 0;
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    width: min(100% - 48px, 640px);
+    padding: 32px;
+    border-radius: 8px;
+    border: 1px solid #e4dfd0;
+    background: #fffdf8;
+  }
+
+  .photo {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+    }
+
+    small {
+      flex-basis: 100%;
+      color: #6f7b73;
+      font-size: 12px;
+    }
+  }
+
+  .avatar {
+    flex: none;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid #e4dfd0;
+  }
+
+  .pick {
+    position: relative;
+    cursor: pointer;
+
+    input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    &:focus-within {
+      outline: 2px solid var(--Primary_color);
+      outline-offset: 2px;
+    }
+  }
+
+  form,
+  form > div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  form {
+    gap: 16px;
+  }
+
+  form > div {
+    gap: 8px;
+  }
+
+  label {
+    color: #46554c;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+  }
+
+  input[type="text"],
+  input[type="email"] {
+    width: 100%;
+    padding: 8px 12px;
+  }
+
+  .save {
+    align-self: flex-end;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .demo-note {
+    margin: 0;
+    padding: 10px 12px;
+    border-left: 3px solid #e9a23b;
+    border-radius: 4px;
+    background: #fbf3e0;
+    color: #46554c;
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  @media (max-width: 500px) {
+    main {
+      padding: 24px 0;
+    }
+
+    .card {
+      padding: 20px;
+    }
+
+    .photo {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
+
+<script>
+  import { shrinkPhoto } from "/modules/photo.pig";
+
+  $H.observe("user");
+
+  const toast = (type, title, message) =>
+    window.ecoCityToastManager.show({ type, title, message });
+
+  if (!$H.user) throw out;
+  if ($H.user.role === "guest") {
+    $navigate("/signin");
+    throw out;
+  }
+
+  $element("PageHeader").pass({
+    title: "Your profile",
+    subtitle: "Change your name, photo or email.",
+  });
+
+  const name = $element("#name");
+  const email = $element("#email");
+  const code = $element("#code");
+  const codeField = $element(".code-field");
+  const form = $element("form", HTMLFormElement.prototype);
+
+  // What the user typed survives the script running again after a save.
+  if (!form.dataset.filled) {
+    form.dataset.filled = "true";
+    name.value = $H.user.name;
+    email.value = $H.user.email;
+  }
+  $element(".avatar").src =
+    $H.user.avatar ?? "/public/images/avatars/placeholder.png";
+
+  const placeholder = "/public/images/avatars/placeholder.png";
+  $element(".remove").hidden = !$H.user.avatar || $H.user.avatar === placeholder;
+
+  const showCode = () => {
+    codeField.hidden =
+      email.value.trim().toLowerCase() === $H.user.email.toLowerCase();
+  };
+  email.oninput = showCode;
+  showCode();
+
+  // The new data is in the lists the rest of the app reads from.
+  const applyUser = async (user) => {
+    $H.user = user;
+    await window.ecoCityReload();
+  };
+
+  const changeAvatar = async (method, body) => {
+    const response = await $api("/photos?avatar=1", { method, body });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    await applyUser({ ...$H.user, avatar: result.avatar });
+  };
+
+  const input = $element("#avatar-file");
+  input.onchange = async () => {
+    const file = input.files[0];
+    // Choosing the same file again has to count as a change.
+    input.value = "";
+    if (!file) return;
+    try {
+      await changeAvatar("POST", await shrinkPhoto(file));
+      toast("success", "Photo updated", "Your new profile photo is saved.");
+    } catch (error) {
+      toast("error", "Photo not saved", error.message || "That file is not a picture.");
+    }
+  };
+
+  $element(".remove").onclick = async () => {
+    try {
+      await changeAvatar("DELETE");
+      toast("success", "Photo removed", "Your profile photo is back to the default.");
+    } catch (error) {
+      toast("error", "Photo not removed", error.message || "Try again.");
+    }
+  };
+
+  const save = $element(".save");
+  save.onclick = async (event) => {
+    if (!form.checkValidity()) return;
+    event.preventDefault();
+    if (save.disabled) return;
+    save.disabled = true;
+
+    try {
+      const changesEmail = !codeField.hidden;
+      const response = await $api("/profile", {
+        method: "PATCH",
+        body: JSON.stringify({
+          name: name.value,
+          email: email.value,
+          ...(changesEmail && { code: code.value }),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        return toast("error", "Profile not saved", result.error ?? "Try again.");
+      }
+
+      code.value = "";
+      email.value = result.user.email;
+      name.value = result.user.name;
+      await applyUser(result.user);
+      toast("success", "Profile saved", "Your changes are saved.");
+    } catch {
+      toast("error", "Profile not saved", "Could not reach the server.");
+    } finally {
+      save.disabled = false;
+    }
+  };
+</script>
