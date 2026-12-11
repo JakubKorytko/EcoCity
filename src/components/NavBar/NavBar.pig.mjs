@@ -20,14 +20,29 @@ const logout = async () => {
   });
 };
 
-const setListenersAndContent = () => {
-  const avatar = $element(".avatar", HTMLImageElement.prototype);
-  if (avatar)
+// RenderIf draws a new branch after the route or user changes, so the fields are filled once they exist.
+const setListenersAndContent = (tries = 30, seen = []) => {
+  const name = $H.user?.name ?? "Unknown User";
+  const avatars = $elements(".avatar");
+  const names = $elements(".username");
+
+  avatars.forEach((avatar) => {
     avatar.src = $H.user?.avatar ?? "/public/images/avatars/placeholder.png";
-  const userName = $element(".username", HTMLSpanElement.prototype);
-  if (userName) userName.textContent = $H.user?.name ?? "Unknown User";
-  const logoutButton = $element(".logout");
-  if (logoutButton) logoutButton.onclick = logout;
+  });
+  names.forEach((userName) => {
+    userName.textContent = name;
+  });
+  $elements(".logout").forEach((button) => {
+    button.onclick = logout;
+  });
+
+  // Done once two frames in a row found the same elements.
+  const settled =
+    !$H.isAuthenticated ||
+    (names.length > 0 && names.every((el, i) => el === seen[i]));
+  if (!settled && tries > 0) {
+    requestAnimationFrame(() => setListenersAndContent(tries - 1, names));
+  }
 };
 
 const updateCurrentPage = (newRoute) => {
