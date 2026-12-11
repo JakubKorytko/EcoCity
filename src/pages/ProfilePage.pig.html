@@ -34,6 +34,12 @@
         </div>
         <button class="button green-button save" type="submit">Save changes</button>
       </form>
+
+      <section class="new-code" hidden>
+        <p>Your email is changed and the old recovery code is used up. Save the new one, it is shown once:</p>
+        <code></code>
+        <button type="button" class="button green-button saved">I saved it</button>
+      </section>
     </div>
   </main>
   <PageFooter />
@@ -162,6 +168,32 @@
 
   [hidden] {
     display: none !important;
+  }
+
+  .new-code {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+
+    p {
+      margin: 0;
+    }
+
+    code {
+      padding: 14px;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      text-align: center;
+      user-select: all;
+    }
+
+    .saved {
+      align-self: flex-end;
+    }
   }
 
   .demo-note {
@@ -316,6 +348,11 @@
     refresh();
   };
 
+  $element(".saved").onclick = () => {
+    $element(".new-code").hidden = true;
+    $element(".new-code code").textContent = "";
+  };
+
   const send = async (path, options) => {
     const response = await $api(path, options);
     const result = await response.json();
@@ -344,6 +381,10 @@
         });
         user = result.user;
         code.value = "";
+        if (result.recoveryCode) {
+          $element(".new-code code").textContent = result.recoveryCode;
+          $element(".new-code").hidden = false;
+        }
       }
 
       try {

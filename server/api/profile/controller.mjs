@@ -1,7 +1,7 @@
 import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
 import { requireSession, getUserDetails } from "@/server/api/auth";
 import { withReportLock } from "@/server/api/reportAccess";
-import { normalizeCode } from "@/server/database/accounts";
+import { newRecoveryCode, normalizeCode } from "@/server/database/accounts";
 import { verifyPassword } from "@/server/database/password";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
 
@@ -11,7 +11,7 @@ const CODE_TRIES = 5;
 
 const full = (res) => reply(res, 507, { error: "This demo sandbox is full." });
 
-// Changes the signed in user's name and, with the recovery code, the e-mail.
+// Changes the signed in user's name and, with the recovery code, the e-mail; a used code is replaced.
 async function updateProfile(req, res) {
   const session = await requireSession(req, res);
   if (!session) return;
@@ -59,13 +59,22 @@ async function updateProfile(req, res) {
       const saved = await req.db.updateWhere("userDetails", { name }, { id: account.id });
       if (!saved) return full(res);
     }
+    let next = null;
     if (changesEmail) {
-      const saved = await req.db.updateWhere("users", { email }, { id: account.id });
+      next = newRecoveryCode();
+      const saved = await req.db.updateWhere(
+        "users",
+        { email, recoveryHash: next.hash },
+        { id: account.id },
+      );
       if (!saved) return full(res);
       await req.db.updateWhere("activeSessions", { email }, { userId: account.id });
     }
 
-    reply(res, 200, { user: await getUserDetails(req.db, account.id) });
+    reply(res, 200, {
+      user: await getUserDetails(req.db, account.id),
+      ...(next && { recoveryCode: next.code }),
+    });
   });
 }
 

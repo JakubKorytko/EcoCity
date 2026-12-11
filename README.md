@@ -152,7 +152,7 @@ ecocity/
 - `POST /api/photos?reportId=` - Upload a photo, the image as the raw body (author or admin)
 - `DELETE /api/photos?reportId=` - Remove a photo (author or admin)
 - `POST` / `DELETE /api/photos?avatar=1` - Set or remove your profile photo
-- `PATCH /api/profile` - Change your name, or your email with the recovery code
+- `PATCH /api/profile` - Change your name, or your email with the recovery code (a used code is replaced and the new one returned)
 - `GET /api/comments` - Get comments for a report
 - `POST /api/comments` - Add a comment to a report (signed in)
 - `GET /api/users` - Get users details
