@@ -10,7 +10,7 @@
             <input type="file" id="avatar-file" accept="image/jpeg,image/png,image/webp" />
           </label>
           <button type="button" class="button gray-button remove">Remove photo</button>
-          <small>JPEG, PNG or WebP, up to 2 MB.</small>
+          <small>Drop a photo here or choose one. JPEG, PNG or WebP, up to 2 MB.</small>
         </div>
       </section>
 
@@ -71,6 +71,18 @@
     display: flex;
     align-items: center;
     gap: 20px;
+    padding: 12px;
+    margin: -12px;
+    border: 2px dashed transparent;
+    border-radius: 8px;
+    transition:
+      border-color 0.2s,
+      background-color 0.2s;
+
+    &.over {
+      border-color: var(--Primary_color);
+      background: #eef3e8;
+    }
 
     > div {
       display: flex;
@@ -231,11 +243,7 @@
     await applyUser({ ...$H.user, avatar: result.avatar });
   };
 
-  const input = $element("#avatar-file");
-  input.onchange = async () => {
-    const file = input.files[0];
-    // Choosing the same file again has to count as a change.
-    input.value = "";
+  const choose = async (file) => {
     if (!file) return;
     try {
       await changeAvatar("POST", await shrinkPhoto(file));
@@ -244,6 +252,33 @@
       toast("error", "Photo not saved", error.message || "That file is not a picture.");
     }
   };
+
+  const input = $element("#avatar-file");
+  input.onchange = () => {
+    const file = input.files[0];
+    // Choosing the same file again has to count as a change.
+    input.value = "";
+    choose(file);
+  };
+
+  const drop = $element(".photo");
+  drop.ondragover = (event) => {
+    event.preventDefault();
+    drop.classList.add("over");
+  };
+  drop.ondragleave = (event) => {
+    if (!drop.contains(event.relatedTarget)) drop.classList.remove("over");
+  };
+  drop.ondrop = (event) => {
+    event.preventDefault();
+    drop.classList.remove("over");
+    choose(event.dataTransfer.files[0]);
+  };
+
+  // A photo dropped next to the drop area must not replace the page with the file.
+  const card = $element(".card");
+  card.ondragover = (event) => event.preventDefault();
+  card.ondrop = (event) => event.preventDefault();
 
   $element(".remove").onclick = async () => {
     try {
