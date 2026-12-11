@@ -7,9 +7,10 @@
     <section>
       <h4>Location</h4>
       <figure class="map" hidden>
+        <!-- Without allow-same-origin the map sends no Referer and the OSM tile servers block it. -->
         <iframe
           title="Map of the report location"
-          sandbox="allow-scripts allow-popups"
+          sandbox="allow-scripts allow-same-origin allow-popups"
           loading="lazy"
         ></iframe>
         <figcaption>
