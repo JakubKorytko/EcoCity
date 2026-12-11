@@ -27,12 +27,10 @@
     <section>
       <div>Status</div>
       <div>
-        <NavLink to="/reports"
-          ><img src="/public/images/other_icons/eye.svg" alt="View"
-        /></NavLink>
         <img
           src="/public/images/other_icons/edit.svg"
-          alt="Edit Icon"
+          alt="Edit report"
+          title="Edit report"
           id="edit"
         />
       </div>
@@ -47,13 +45,25 @@
 
   $H.observe("user");
 
-  $element("NavLink").setAttribute("to", `/report?id=${data.id}`);
+  // The whole card opens the report.
+  const open = () => $navigate(`/report?id=${data.id}`);
+  const card = $element("main");
+  card.tabIndex = 0;
+  card.setAttribute("role", "link");
+  card.setAttribute("aria-label", data.title);
+  card.onclick = open;
+  card.onkeydown = (event) => {
+    if (event.target === card && event.key === "Enter") open();
+  };
 
   const canEdit =
     $H.user && ($H.user.id === data.authorId || $H.user.role === "admin");
   // Hidden rather than removed, as the user can arrive after the first run.
   $element("img#edit").hidden = !canEdit;
-  $element("img#edit").onclick = () => $navigate(`/report/add?id=${data.id}`);
+  $element("img#edit").onclick = (event) => {
+    event.stopPropagation();
+    $navigate(`/report/add?id=${data.id}`);
+  };
 
   const { latitude, longitude, city } = data?.geoLocation || {};
   // The distance stays empty for places without coordinates.
@@ -90,7 +100,15 @@
   @import "/public/styles/globals.css";
 
   #edit {
+    box-sizing: content-box;
+    padding: 8px;
+    border-radius: 6px;
     cursor: pointer;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background: #eef3e8;
+    }
   }
 
   [hidden] {
@@ -110,6 +128,13 @@
       flex-direction: row;
       justify-content: space-between;
       align-items: flex-start;
+      cursor: pointer;
+      transition: border-color 0.2s;
+
+      &:hover,
+      &:focus-visible {
+        border-color: var(--Primary_color);
+      }
 
       section {
         &:first-of-type {
@@ -195,7 +220,6 @@
             flex-direction: row;
             justify-content: flex-end;
             align-items: center;
-            gap: 4px;
           }
         }
       }

@@ -20,6 +20,17 @@
 
   if (!data) throw out;
 
+  // The whole card opens the report.
+  const open = () => $navigate(`/report?id=${data.id}`);
+  const card = $document.host;
+  card.tabIndex = 0;
+  card.setAttribute("role", "link");
+  card.setAttribute("aria-label", data.title);
+  card.onclick = open;
+  card.onkeydown = (event) => {
+    if (event.key === "Enter") open();
+  };
+
   $element("section>h3").innerText = data.title;
   $element("section:last-of-type>p").innerText = data.description;
   $element("section:last-of-type>div>span").innerText = data.author;
@@ -47,6 +58,16 @@
     flex: 1 1 0;
     min-width: 0;
     overflow: hidden;
+    cursor: pointer;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--Primary_color);
+      box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+    }
 
     > section:first-of-type {
       background-image: url("/public/images/reports/placeholder.png");

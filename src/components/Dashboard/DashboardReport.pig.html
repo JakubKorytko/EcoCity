@@ -5,37 +5,43 @@
 
   const trElement = document.createElement("tr");
   trElement.innerHTML = `
-        <td></td>
+        <td>
+          <div>
+            <img
+              src="/public/images/other_icons/edit.svg"
+              alt="Edit report"
+              title="Edit report"
+              id="edit"
+            />
+            <span class="title"></span>
+          </div>
+        </td>
         <td></td>
         <td><span></span></td>
         <td></td>
-        <td>
-        <div>
-            <img
-                src="/public/images/other_icons/edit.svg"
-                alt="Edit Icon"
-                id="edit"
-            />
-         </div>
-        </td>
     `;
 
   // User text goes in as text, never as markup.
   const [title, date, status, comments] = trElement.querySelectorAll("td");
-  title.textContent = data.title;
+  title.querySelector(".title").textContent = data.title;
   date.textContent = new Date(data.date).toLocaleDateString();
   status.firstElementChild.textContent = data.status;
   status.firstElementChild.className = `badge badge-${data.status?.toLowerCase() || "badge"}`;
   comments.textContent = `${data.commentsCount} comments`;
 
-  const navLink = $`<NavLink ${{ to: `/report?id=${data.id}` }}/>`;
-  navLink.innerHTML = `<img src="/public/images/other_icons/eye.svg" alt="View" />`;
-
-  trElement.querySelector("td:last-of-type > div").prepend(navLink);
+  // The whole row opens the report.
+  trElement.tabIndex = 0;
+  trElement.onclick = () => $navigate(`/report?id=${data.id}`);
+  trElement.onkeydown = (event) => {
+    if (event.target === trElement && event.key === "Enter") trElement.click();
+  };
   $element("tr")?.remove();
   $document.append(trElement);
 
-  $element("img#edit").onclick = () => $navigate(`/report/add?id=${data.id}`);
+  $element("img#edit").onclick = (event) => {
+    event.stopPropagation();
+    $navigate(`/report/add?id=${data.id}`);
+  };
 </script>
 
 <style>
@@ -45,27 +51,40 @@
     display: contents;
   }
 
-  td:last-of-type {
-    div {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-direction: row;
-      justify-content: flex-end;
+  td:first-of-type > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 
-      NavLink {
-        display: contents;
-      }
+  tr {
+    cursor: pointer;
+
+    &:hover td,
+    &:focus-visible td {
+      background: #f6f3e8;
     }
   }
 
   td {
+    vertical-align: middle;
     padding: 12px;
     text-align: left;
     border-bottom: 1px solid #ddd7c6;
   }
 
   #edit {
+    box-sizing: content-box;
+    width: 16px;
+    height: 16px;
+    padding: 8px;
+    margin: -8px 0 -8px -8px;
+    border-radius: 6px;
     cursor: pointer;
+    transition: background-color 0.2s;
+
+    &:hover {
+      background: #eef3e8;
+    }
   }
 </style>
