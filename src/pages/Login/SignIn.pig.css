@@ -58,6 +58,9 @@
 
     button {
       flex: 1;
+      height: auto;
+      min-height: 40px;
+      text-align: center;
     }
   }
 
@@ -77,6 +80,7 @@
   }
 
   #password {
+    min-width: 0;
     padding-right: 40px;
   }
 
