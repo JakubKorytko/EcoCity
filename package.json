@@ -20,7 +20,7 @@
     "reports"
   ],
   "scripts": {
-    "setup": "npx --yes pigletjs@0.1.2 --yes --no-scripts --template=none",
+    "setup": "npx --yes pigletjs@0.1.3 --yes --no-scripts --template=none",
     "dev": "node pig.mjs",
     "start": "node pig.mjs --prod",
     "build": "node pig.mjs build"
