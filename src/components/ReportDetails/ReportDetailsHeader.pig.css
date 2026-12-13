@@ -96,3 +96,8 @@
       justify-content: flex-start;
     }
   }
+
+  /* People type these, and one very long word would widen the page. */
+  h3 {
+    overflow-wrap: anywhere;
+  }

@@ -69,8 +69,15 @@
             > div {
               display: flex;
               flex-direction: row;
+              flex-wrap: wrap;
               align-items: center;
               gap: 10px;
+              min-width: 0;
+
+              input {
+                min-width: 0;
+                flex: 1 1 180px;
+              }
             }
           }
         }

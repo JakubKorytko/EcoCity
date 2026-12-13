@@ -86,3 +86,8 @@
       }
     }
   }
+
+  /* People type these, and one very long word would widen the page. */
+  p {
+    overflow-wrap: anywhere;
+  }

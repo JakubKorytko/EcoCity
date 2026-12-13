@@ -28,6 +28,14 @@
     margin-right: 5px;
   }
 
+  /* On a phone the date and comment count give way, so the status stays in view. */
+  @media (max-width: 500px) {
+    th:nth-child(2),
+    th:nth-child(4) {
+      display: none;
+    }
+  }
+
   .no-match {
     padding: 24px;
     color: #46554c;

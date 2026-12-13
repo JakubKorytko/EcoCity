@@ -15,7 +15,7 @@
   import { getUrlParams } from "/modules/helpers.pig";
   import { loadReportDetails } from "/modules/reportDetails.pig";
 
-  const reportId = String(window.location.params.id ?? getUrlParams().id);
+  const reportId = String(window.location.params.id ?? getUrlParams().id ?? "");
 
   $H.observe("reportDetails");
 
@@ -23,7 +23,10 @@
   if ($B.requested !== reportId) {
     $B.requested = reportId;
     $H.reportDetails = null;
-    loadReportDetails($api, reportId).then((details) => {
+    const wanted = reportId
+      ? loadReportDetails($api, reportId)
+      : Promise.resolve({ id: "", report: null, comments: [] });
+    wanted.then((details) => {
       $H.reportDetails = details;
     });
   }

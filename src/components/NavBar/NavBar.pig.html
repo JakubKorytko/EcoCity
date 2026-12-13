@@ -35,6 +35,12 @@
           <NavLink to="/report/add" class="button green-button"
             >+ New Report</NavLink
           >
+          <RenderIf condition="!H$isAuthenticated">
+            <NavLink to="/signin" class="button green-button">Login</NavLink>
+            <NavLink to="/signup" class="button empty-green-button"
+              >Register</NavLink
+            >
+          </RenderIf>
           <RenderIf condition="H$isAuthenticated">
             <img class="avatar" src="/public/images/avatars/placeholder.png" />
             <span class="username"></span>

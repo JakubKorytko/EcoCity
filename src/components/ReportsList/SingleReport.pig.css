@@ -150,3 +150,9 @@
       align-items: center;
     }
   }
+
+  /* People type these, and one very long word would widen the page. */
+  h3,
+  p {
+    overflow-wrap: anywhere;
+  }
