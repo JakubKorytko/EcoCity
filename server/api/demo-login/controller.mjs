@@ -9,11 +9,12 @@ export default async function (req, res) {
   if (!sandboxEnabled) return reply(res, 404, { error: "Not found." });
 
   const { role } = await json(req);
-  const email = Object.hasOwn(DEMO_ACCOUNTS, role) ? DEMO_ACCOUNTS[role] : null;
-  if (!email) return reply(res, 400, { error: "Unknown demo account." });
+  if (!Object.hasOwn(DEMO_ACCOUNTS, role)) {
+    return reply(res, 400, { error: "Unknown demo account." });
+  }
 
   try {
-    const [account] = await req.db.selectWhere("users", { email });
+    const [account] = await req.db.selectWhere("users", { id: DEMO_ACCOUNTS[role] });
     const user = account && (await startSession(req, res, account.id));
     if (!user) return reply(res, 507, { error: "This demo sandbox is full." });
     reply(res, 200, { user });

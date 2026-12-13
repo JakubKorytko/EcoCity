@@ -18,7 +18,6 @@ $element("PageHeader").pass({
 const PLACEHOLDER = "/public/images/avatars/placeholder.png";
 const name = $element("#name");
 const email = $element("#email");
-const code = $element("#code");
 const codeField = $element(".code-field");
 const form = $element("form", HTMLFormElement.prototype);
 const save = $element(".save");
@@ -41,6 +40,8 @@ const removing = () => form.dataset.removed === "true";
 const emailChanged = () =>
   email.value.trim().toLowerCase() !== $H.user.email.toLowerCase();
 
+const proofInputs = () => [...codeField.querySelectorAll("input")];
+
 const shownPhoto = () => {
   if (staged()) return form.previewUrl;
   if (removing()) return PLACEHOLDER;
@@ -61,12 +62,12 @@ const refresh = () => {
   save.disabled =
     form.dataset.busy === "true" ||
     !changed ||
-    (emailChanged() && !code.value.trim());
+    (emailChanged() && proofInputs().some((input) => !input.value.trim()));
 };
 
 name.oninput = refresh;
 email.oninput = refresh;
-code.oninput = refresh;
+codeField.oninput = refresh;
 
 const choose = async (file) => {
   if (!file) return;
@@ -107,6 +108,43 @@ const send = async (path, options) => {
   return result;
 };
 
+const answerField = (question, index) => {
+  const label = document.createElement("label");
+  label.htmlFor = `answer-${index}`;
+  label.textContent = question;
+  const input = document.createElement("input");
+  input.type = "text";
+  input.id = `answer-${index}`;
+  input.autocomplete = "off";
+  return [label, input];
+};
+
+// Accounts with recovery questions get them in place of the code field.
+if (!form.dataset.method) {
+  form.dataset.method = "code";
+  send("/recovery-options", {
+    method: "POST",
+    body: JSON.stringify({ email: $H.user.email }),
+  })
+    .then(({ method, questions }) => {
+      if (method !== "questions") return;
+      form.dataset.method = method;
+      codeField.querySelectorAll("label, input").forEach((el) => el.remove());
+      codeField.prepend(...questions.flatMap(answerField));
+      $element(".proof-name").textContent =
+        "the answers to this account's recovery questions are the proof";
+      refresh();
+    })
+    .catch(() => delete form.dataset.method);
+}
+
+const proof = () => {
+  const values = proofInputs().map((input) => input.value);
+  return form.dataset.method === "questions"
+    ? { answers: values }
+    : { code: values[0] };
+};
+
 save.onclick = async (event) => {
   if (!form.checkValidity()) return;
   event.preventDefault();
@@ -123,11 +161,11 @@ save.onclick = async (event) => {
         body: JSON.stringify({
           name: name.value,
           email: email.value,
-          ...(emailChanged() && { code: code.value }),
+          ...(emailChanged() && proof()),
         }),
       });
       user = result.user;
-      code.value = "";
+      proofInputs().forEach((input) => (input.value = ""));
       if (result.recoveryCode) {
         $element(".new-code code").textContent = result.recoveryCode;
         $element(".new-code").hidden = false;

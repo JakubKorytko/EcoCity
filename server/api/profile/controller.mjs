@@ -1,7 +1,11 @@
 import { json, reply, methodNotAllowed, text } from "@/server/api/helpers";
 import { requireSession, getUserDetails } from "@/server/api/auth";
 import { withReportLock } from "@/server/api/reportAccess";
-import { newRecoveryCode, normalizeCode } from "@/server/database/accounts";
+import {
+  newRecoveryCode,
+  normalizeAnswers,
+  normalizeCode,
+} from "@/server/database/accounts";
 import { verifyPassword } from "@/server/database/password";
 import { allow, clientIp } from "@/server/sandbox/rateLimit";
 
@@ -11,7 +15,7 @@ const CODE_TRIES = 5;
 
 const full = (res) => reply(res, 507, { error: "This demo sandbox is full." });
 
-// Changes the signed in user's name and, with the recovery code, the e-mail; a used code is replaced.
+// Changes the signed in user's name and, with the recovery proof, the e-mail; a used code is replaced.
 async function updateProfile(req, res) {
   const session = await requireSession(req, res);
   if (!session) return;
@@ -34,18 +38,27 @@ async function updateProfile(req, res) {
 
     const changesEmail = email !== undefined && email !== account.email;
     if (changesEmail) {
-      if (!account.recoveryHash) {
+      // Seeded accounts prove it with questions, registered ones with their code.
+      const asksQuestions = Boolean(account.securityHash);
+      const stored = account.securityHash || account.recoveryHash;
+      if (!stored) {
         return reply(res, 403, {
-          error: "This account has no recovery code, so its e-mail stays as it is.",
+          error: "This account has no way to prove it is you, so its e-mail stays as it is.",
         });
       }
       const ip = clientIp(req);
       if (!allow(`profile:${ip}:${account.id}`, CODE_TRIES, WINDOW_MS)) {
         return reply(res, 429, { error: "Too many attempts. Try again later." });
       }
-      const proof = normalizeCode(text(body.code));
-      if (!proof || !verifyPassword(proof, account.recoveryHash)) {
-        return reply(res, 401, { error: "That recovery code does not match." });
+      const proof = asksQuestions
+        ? normalizeAnswers(Array.isArray(body.answers) ? body.answers.map(text) : [])
+        : normalizeCode(text(body.code));
+      if (!proof || proof.length > 200 || !verifyPassword(proof, stored)) {
+        return reply(res, 401, {
+          error: asksQuestions
+            ? "Those answers do not match."
+            : "That recovery code does not match.",
+        });
       }
       const [taken] = await req.db.selectWhere("users", { email });
       if (taken) {
@@ -61,10 +74,10 @@ async function updateProfile(req, res) {
     }
     let next = null;
     if (changesEmail) {
-      next = newRecoveryCode();
+      next = account.securityHash ? null : newRecoveryCode();
       const saved = await req.db.updateWhere(
         "users",
-        { email, recoveryHash: next.hash },
+        { email, ...(next && { recoveryHash: next.hash }) },
         { id: account.id },
       );
       if (!saved) return full(res);

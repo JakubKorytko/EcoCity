@@ -1,9 +1,10 @@
 import config from "@/server/config";
 import { hashPassword } from "@/server/database/password";
 
+// User ids, so the demo buttons still work after a visitor changes the account's e-mail.
 const DEMO_ACCOUNTS = {
-  resident: "test@user.com",
-  admin: "test3@user.com",
+  resident: 0,
+  admin: 2,
 };
 
 // Deliberately obvious: they guard seeded accounts of a demo, whose password is public too.
