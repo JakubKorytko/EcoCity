@@ -64,6 +64,9 @@
       deleteButton.textContent = "Delete";
     };
     deleteButton.onblur = disarm;
+
+    // Keeps the second click from blurring the armed button, which would disarm it first.
+    deleteButton.onmousedown = (event) => event.preventDefault();
     deleteButton.onclick = async () => {
       if (!deleteButton.dataset.armed) {
         deleteButton.dataset.armed = "true";
