@@ -31,7 +31,11 @@ const toast = (type, title, message) =>
 
 function transition(callback) {
   if (document.startViewTransition) {
-    return document.startViewTransition(callback);
+    const running = document.startViewTransition(callback);
+
+    // A hidden tab skips the animation, which rejects ready while the callback still runs.
+    running.ready.catch(() => {});
+    return running;
   }
 
   return callback();

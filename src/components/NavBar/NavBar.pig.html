@@ -31,10 +31,12 @@
         </RenderIf>
         <RenderIf condition="$currentPage.reports">
           <NavLink to="/reports">Reports</NavLink>
-          <NavLink to="/dashboard">Dashboard</NavLink>
-          <NavLink to="/report/add" class="button green-button"
-            >+ New Report</NavLink
-          >
+          <RenderIf condition="H$isAuthenticated">
+            <NavLink to="/dashboard">Dashboard</NavLink>
+            <NavLink to="/report/add" class="button green-button"
+              >+ New Report</NavLink
+            >
+          </RenderIf>
           <RenderIf condition="!H$isAuthenticated">
             <NavLink to="/signin" class="button green-button">Login</NavLink>
             <NavLink to="/signup" class="button empty-green-button"

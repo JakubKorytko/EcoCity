@@ -27,7 +27,7 @@
   date.textContent = new Date(data.date).toLocaleDateString();
   status.firstElementChild.textContent = data.status;
   status.firstElementChild.className = `badge badge-${data.status?.toLowerCase() || "badge"}`;
-  comments.textContent = `${data.commentsCount} comments`;
+  comments.textContent = `${data.commentsCount} comment${data.commentsCount === 1 ? "" : "s"}`;
 
   // The whole row opens the report.
   trElement.tabIndex = 0;

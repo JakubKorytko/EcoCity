@@ -2,7 +2,7 @@
   <div>
     <section>
       <div>
-        <img src="/public/images/reports/placeholder.png" alt="placeholder" />
+        <img src="/public/images/reports/placeholder.png" alt="" />
       </div>
       <h3>Description</h3>
       <p>
@@ -36,8 +36,9 @@
 
   $element("div>section:first-of-type>p").innerText =
     report.description || "No description provided.";
-  $element("div>section:first-of-type img:nth-child(1)").src =
-    report.image || "/public/images/reports/placeholder.png";
+  const photo = $element("div>section:first-of-type img:nth-child(1)");
+  photo.src = report.image || "/public/images/reports/placeholder.png";
+  photo.alt = photo.src.endsWith("/placeholder.png") ? "" : `Photo of ${report.title}`;
 
   // A comment that did not change keeps its element, so a status change does not redraw the thread.
   syncChildren($element("div>section:nth-child(2)>div"), comments, {
