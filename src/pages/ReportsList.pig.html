@@ -103,13 +103,44 @@
   };
   footer.onPageChange = render;
 
-  render(readAddress());
+  const scroller = () => {
+    let element = list;
+    while (element && element.tagName !== "APP-CONTENT") {
+      element = element.parentNode ?? element.host;
+    }
+    return element;
+  };
+
+  // Cards get their height over several frames, so the position is set until it has held.
+  const restoreScroll = (top, tries = 180, held = 0) => {
+    const box = scroller();
+    if (!box) return;
+    box.scrollTop = top;
+    const steady = Math.abs(box.scrollTop - top) < 1 ? held + 1 : 0;
+    if (steady < 30 && tries > 0) {
+      requestAnimationFrame(() => restoreScroll(top, tries - 1, steady));
+      return;
+    }
+    const { reportsScroll, ...rest } = history.state ?? {};
+    history.replaceState(rest, "");
+  };
+
+  const savedScroll = history.state?.reportsScroll;
+
+  render(readAddress()).then(() => {
+    if (savedScroll) restoreScroll(savedScroll);
+  });
 
   // A link to this same page does not mount it again, so it clears the filters here.
   const onRouteChange = ({ detail: { route } }) => {
     // A page that was left keeps its listener, so only the one on screen reacts.
     if (!search.isConnected || window.location.pathname !== "/reports") return;
-    if (route !== "/reports") return;
+    if (route.split("?")[0] !== "/reports") {
+      // Kept in this history entry, so only going back to it restores the position.
+      const state = { ...history.state, reportsScroll: scroller()?.scrollTop };
+      history.replaceState(state, "");
+      return;
+    }
     search.value = "";
     status.value = "";
     week.setAttribute("aria-pressed", "false");
