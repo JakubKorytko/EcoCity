@@ -122,7 +122,7 @@ const mockData = {
       updatedAt: null,
       geoLocationId: 1,
       authorId: 1,
-      image: "/public/images/reports/report_1.png",
+      image: "/public/images/reports/report_1.jpg",
     },
     {
       id: 2,
@@ -146,7 +146,7 @@ const mockData = {
       updatedAt: null,
       geoLocationId: 3,
       authorId: 3,
-      image: "/public/images/reports/report_3.png",
+      image: "/public/images/reports/report_3.jpg",
     },
     ...MORE_REPORTS.map(
       ([title, description, status, hoursAgo, authorId], index) => ({
