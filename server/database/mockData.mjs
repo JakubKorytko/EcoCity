@@ -33,6 +33,10 @@ const MORE_REPORTS = [
   ["Litter after the Open Air Event", "The meadow was left full of cups and packaging after the weekend event.", "Resolved", 110, 2, "Park Jordana, Krakow", 50.0585, 19.9134],
   ["Leaking Waste Container", "A container for liquid waste leaks onto the pavement next to the market.", "New", 120, 3, "Hala Targowa, Gdansk", 54.3490, 18.6460],
   ["Smoke from Chimneys in the Cold", "Several houses burn rubbish in their stoves, the smog hangs over the street.", "Pending", 130, 0, "Swoszowice, Krakow", 49.9984, 19.9399],
+  ["Blocked Storm Drain on the Corner", "Leaves and rubbish clog the drain, the crossing floods after every rain.", "Resolved", 210, 1, "Grzegorzki, Krakow", 50.0599, 19.9611],
+  ["Felled Trees without a Notice", "Several mature trees were cut down next to the estate with no sign of a permit.", "Pending", 290, 2, "Ursynow, Warsaw", 52.1505, 21.0450],
+  ["Paint Poured into a Ditch", "Bright paint residue covers the bottom of the roadside ditch.", "Resolved", 430, 3, "Jezyce, Poznan", 52.4125, 16.9006],
+  ["Dusty Coal Heap near Houses", "Wind carries coal dust from an uncovered heap onto balconies.", "New", 610, 1, "Zaborze, Zabrze", 50.3019, 18.8156],
 ];
 
 // Status changes a seeded report went through to reach its status.
