@@ -55,6 +55,29 @@
 
   const load = createReportLoader($api);
 
+  // The filters live in the address, so going back, reloading and sharing keep them.
+  const readAddress = () => {
+    const params = {
+      ...Object.fromEntries(new URLSearchParams(window.location.search)),
+      ...window.location.params,
+    };
+    search.value = params.q ?? "";
+    status.value = STATUSES.includes(params.status) ? params.status : "";
+    week.setAttribute("aria-pressed", String(params.week === "1"));
+    return Math.max(1, Math.trunc(Number(params.page)) || 1);
+  };
+
+  const writeAddress = (page) => {
+    if (window.location.pathname !== "/reports") return;
+    const params = new URLSearchParams();
+    if (page > 1) params.set("page", page);
+    if (search.value.trim()) params.set("q", search.value.trim());
+    if (status.value) params.set("status", status.value);
+    if (week.getAttribute("aria-pressed") === "true") params.set("week", "1");
+    const query = params.size ? `?${params}` : "";
+    history.replaceState(history.state, "", `/reports${query}`);
+  };
+
   const render = async (wanted) => {
     const result = await load({
       query: search.value,
@@ -65,6 +88,7 @@
     if (!result) return;
 
     footer.dataset.page = result.page;
+    writeAddress(result.page);
     show(footer, pagingOf(result));
     show(list, { reports: result.items });
     $element(".no-match").hidden = result.total > 0;
@@ -79,5 +103,20 @@
   };
   footer.onPageChange = render;
 
-  render(Number(footer.dataset.page) || 1);
+  render(readAddress());
+
+  // A link to this same page does not mount it again, so it clears the filters here.
+  const onRouteChange = ({ detail: { route } }) => {
+    // A page that was left keeps its listener, so only the one on screen reacts.
+    if (!search.isConnected || window.location.pathname !== "/reports") return;
+    if (route !== "/reports") return;
+    search.value = "";
+    status.value = "";
+    week.setAttribute("aria-pressed", "false");
+    render(1);
+  };
+  window.addEventListener("piglet:beforeRouteChange", onRouteChange);
+  $onBeforeUpdate(() => {
+    window.removeEventListener("piglet:beforeRouteChange", onRouteChange);
+  });
 </script>
