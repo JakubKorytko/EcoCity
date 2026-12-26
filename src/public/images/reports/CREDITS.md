@@ -1,6 +1,6 @@
 # Photo credits
 
-Demo photos from Wikimedia Commons, resized (and cropped for the avatar). Each keeps its own license, not the project license.
+Demo photos from Wikimedia Commons, resized. Each keeps its own license, not the project license.
 
 | File | Photo | Author | License |
 | --- | --- | --- | --- |
@@ -25,4 +25,5 @@ Demo photos from Wikimedia Commons, resized (and cropped for the avatar). Each k
 | report_21.jpg | [Dülmen, Hausdülmen, Baumwurzel -- 2021 -- 7057](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Hausd%C3%BClmen,_Baumwurzel_--_2021_--_7057.jpg) | Dietmar Rabich | CC BY-SA 4.0 |
 | report_22.jpg | [Polluted Ditch by David Shankbone](https://commons.wikimedia.org/wiki/File:Polluted_Ditch_by_David_Shankbone.jpg) | David Shankbone | CC BY-SA 3.0 |
 | report_23.jpg | [Coal pile in Bankhead](https://commons.wikimedia.org/wiki/File:Coal_pile_in_Bankhead.jpg) | Qwexcxewq | CC BY-SA 4.0 |
-| ../avatars/user_0.jpg (cropped) | [Dülmen, Hausdülmen, Baumwurzel -- 2021 -- 7057](https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Hausd%C3%BClmen,_Baumwurzel_--_2021_--_7057.jpg) | Dietmar Rabich | CC BY-SA 4.0 |
+
+The user avatars in `../avatars/` are AI-generated portraits of people who do not exist.
