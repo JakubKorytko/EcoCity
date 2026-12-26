@@ -210,3 +210,5 @@ ecocity/
 [MIT License](LICENSE)
 
 **Font Awesome icons are used in this project, check out their [license](https://fontawesome.com/license/free) for more details.**
+
+Demo photos come from Wikimedia Commons under their own licenses, listed in [CREDITS.md](src/public/images/reports/CREDITS.md).
